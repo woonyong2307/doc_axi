@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMBA AXI4 Overview 세미나</title>
+<style>
+:root{--bg:#e9edf3;--card:#fff;--panel:#f4f6fa;--ink:#16202e;--mut:#5a6779;--line:#d3dae5;--acc:#0b6bcb;--acc-bg:#e3f0fd;
+--aw:#1769c2;--w:#0f8a5f;--b:#b4551b;--ar:#7a4bc4;--r:#b0306e;--ok:#0f7a4f;--bad:#c62f2f;--bad-bg:#fdeaea;--ok-bg:#e4f5ec;--code:#101826;--code-ink:#dbe6f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b0f16;--card:#121924;--panel:#192230;--ink:#e6edf7;--mut:#98a7bc;--line:#2b3749;--acc:#5aa9f5;--acc-bg:#162b44;
+--aw:#5aa9f5;--w:#45c993;--b:#f0935a;--ar:#b08cf2;--r:#ee74b0;--ok:#45c993;--bad:#ff7b7b;--bad-bg:#3a1d22;--ok-bg:#14332a;--code:#080c12}}
+:root[data-theme=dark]{--bg:#0b0f16;--card:#121924;--panel:#192230;--ink:#e6edf7;--mut:#98a7bc;--line:#2b3749;--acc:#5aa9f5;--acc-bg:#162b44;
+--aw:#5aa9f5;--w:#45c993;--b:#f0935a;--ar:#b08cf2;--r:#ee74b0;--ok:#45c993;--bad:#ff7b7b;--bad-bg:#3a1d22;--ok-bg:#14332a;--code:#080c12}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all}
+#wrap{position:fixed;inset:0 0 52px 0}
+#stage{position:absolute;width:1280px;height:720px;left:50%;top:50%;transform-origin:0 0}
+.slide{display:none;position:absolute;inset:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:30px 40px;flex-direction:column;overflow:hidden}
+.slide.on{display:flex}
+h1{font-size:46px;letter-spacing:-.5px}
+h2{font-size:28px;margin-bottom:4px}
+h3{font-size:18px;margin-bottom:8px}
+.sec{font-size:13px;color:var(--acc);font-weight:700;margin-bottom:4px}
+.sub{color:var(--mut);font-size:15px;margin-bottom:14px;line-height:1.5}
+.body{flex:1;min-height:0;display:flex;gap:20px}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;overflow:auto;font-size:14.5px;line-height:1.6}
+.panel ul{padding-left:18px}.panel li{margin-bottom:4px}
+.panel p{margin-bottom:8px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Consolas,Menlo,monospace}
+code{font-size:.92em;background:var(--acc-bg);padding:1px 4px;border-radius:4px}
+pre{background:var(--code);color:var(--code-ink);padding:12px 14px;border-radius:8px;font-size:12.5px;line-height:1.55;overflow:auto;font-family:ui-monospace,Consolas,Menlo,monospace;white-space:pre}
+button,select,input{font:inherit;color:var(--ink)}
+button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer;font-size:14px}
+button:hover{border-color:var(--acc)}
+button.sel{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mut);font-size:12.5px;padding:7px 10px;border-bottom:2px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover{background:var(--panel)}tr.click.sel{background:var(--acc-bg)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:20px;padding:1px 9px;color:var(--mut);white-space:nowrap}
+.src{font-size:11.5px;color:var(--mut);margin-top:8px}
+.note{border-left:3px solid var(--acc);padding:6px 10px;background:var(--acc-bg);border-radius:0 6px 6px 0;font-size:13.5px;line-height:1.5;margin-top:8px}
+svg text{fill:var(--ink);font-family:inherit}
+svg .clk{cursor:pointer}
+svg .clk:hover rect,svg .clk:hover .band{filter:brightness(1.08);stroke-width:3}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;cursor:pointer;text-align:left;font-size:14px;line-height:1.5}
+.card b{display:block;font-size:17px;margin-bottom:6px}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+.msg{padding:8px 12px;border-radius:8px;font-size:14px;line-height:1.5}
+.msg.bad{background:var(--bad-bg)}.msg.ok{background:var(--ok-bg)}
+#nav{position:fixed;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;color:var(--mut)}
+#toc{position:fixed;left:12px;bottom:56px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;display:none;max-height:75vh;overflow:auto;z-index:5;box-shadow:0 8px 30px #0004}
+#toc.on{display:block}
+#toc button{display:block;width:100%;text-align:left;border:0;margin:1px 0}
+#toc button.sel{background:var(--acc)}
+.lane{display:inline-block;width:17px;height:20px;margin-right:1px;border:1px solid var(--line);border-radius:3px;font-size:9.5px;text-align:center;line-height:18px;color:var(--mut)}
+.lane.on{background:var(--w);border-color:var(--w);color:#fff}
+table.dense td{padding:5.5px 10px}
+.bit{min-width:104px;line-height:1.35;font-size:12.5px;padding:6px 8px}
+label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+select,input{background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px 8px;font-size:14px}
+@media (prefers-reduced-motion:no-preference){.pulse{animation:p .9s ease-in-out infinite alternate}@keyframes p{to{opacity:.45}}}
+</style>
+</head>
+<body>
+<div id="wrap"><main id="stage"></main></div>
+<div id="toc" aria-label="목차"></div>
+<div id="nav">
+<button id="bToc">☰ 목차</button><button id="bPrev" aria-label="이전">◀</button><span id="pg"></span><button id="bNext" aria-label="다음">▶</button>
+<button id="bTheme">◐ 테마</button><button id="bFull">⛶ 전체화면</button>
+</div>
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const stage=$('#stage'); const slides=[];
+function slide(id,sec,title,sub,html,init){
+  const el=document.createElement('section'); el.className='slide'; el.id='s-'+id;
+  el.innerHTML=(title?`<div class="sec">${sec}</div><h2>${title}</h2><div class="sub">${sub}</div>`:'')+html;
+  stage.appendChild(el); slides.push({id,sec,title:title||'표지 · Agenda',el}); if(init) init(el);
+}
+function go(id){const i=slides.findIndex(s=>s.id===id); if(i>=0) show(i)}
+function pick(btns,b){btns.forEach(x=>x.classList.toggle('sel',x===b))}
+function clickable(el,fn){el.addEventListener('click',fn);el.setAttribute('tabindex','0');el.setAttribute('role','button');
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();fn()}})}
+
+/* ───────── 1. 표지 ───────── */
+slide('title','','','',`
+<div style="margin:30px 0 26px"><div class="sec">AMBA® AXI Protocol · Overview Seminar</div><h1>AMBA AXI4 Overview</h1>
+<p class="sub" style="font-size:18px;margin-top:8px">5개의 독립 Channel, VALID/READY Handshake, 핵심 Signal을 클릭하며 살펴봅니다.</p></div>
+<div class="cards">
+<button class="card" data-go="arch"><b>1. AXI Architecture</b>5 Channel의 의미, Write/Read 구조, Interconnect</button>
+<button class="card" data-go="hs"><b>2. Channel Handshake</b>VALID/READY 원칙, Waveform 실습, Channel 간 의존성</button>
+<button class="card" data-go="aw"><b>3. Write address (AW)</b>AWID, AWADDR, AWLEN, AWSIZE, AWBURST, REGION, LOCK, CACHE, PROT</button>
+<button class="card" data-go="w"><b>4. Write data (W) · Response (B)</b>WDATA, WSTRB, WLAST / BID, BRESP</button>
+<button class="card" data-go="ar"><b>5. Read address (AR)</b>ARID, ARADDR, ARLEN, ARSIZE, ARBURST, REGION, LOCK, CACHE, PROT</button>
+<button class="card" data-go="r"><b>6. Read data (R)</b>RID, RDATA, RRESP, RLAST</button>
+  <button class="card" data-go="os"><b>7. Transaction 동작</b>Multiple outstanding, 4KB boundary, Transaction dependencies, W before AW</button>
+</div>
+<div class="note" style="margin-top:auto">참고 문서: Arm IHI 0022 <b>Issue K</b> (AMBA AXI Protocol Specification). Issue K는 AXI5 계열 문서로 AXI4 전용 내용은 이전 Issue에 있습니다. 이 자료는 AXI4에도 있는 Signal을 중심으로 설명하며, 차이가 있는 곳은 <span class="tag">AXI4</span> 로 표시합니다. 용어: Manager = 기존 Master, Subordinate = 기존 Slave.</div>
+<div class="src">조작: ← → 키 또는 하단 버튼으로 이동 · 그림, 표의 행, 카드를 클릭하면 상세 설명(drill-down)이 나옵니다.</div>`,
+el=>$$('[data-go]',el).forEach(b=>b.onclick=()=>go(b.dataset.go)));
+
+/* ───────── 2. Architecture ───────── */
+const CH={
+ AW:{c:'aw',n:'Write address (request) channel',dir:'Manager → Subordinate',go:'aw',
+  d:'Write transaction의 <b>어디에, 어떻게</b> 쓸지를 전달합니다. 시작 주소, 길이, 크기, Burst type 같은 control 정보가 실립니다.',
+  k:['Transaction마다 AW transfer 1번','시작 주소만 보내고, 이후 beat의 주소는 Subordinate가 계산','Signal prefix: <code>AW</code>']},
+ W:{c:'w',n:'Write data channel',dir:'Manager → Subordinate',go:'w',
+  d:'실제 <b>write data</b>를 전달합니다. byte 단위 유효 여부(<code>WSTRB</code>)와 마지막 beat 표시(<code>WLAST</code>)가 함께 갑니다.',
+  k:['Transaction마다 <code>AWLEN</code>+1번의 transfer','Write data는 항상 buffered로 취급: 이전 write의 응답 없이도 다음 write 수행 가능','Signal prefix: <code>W</code>']},
+ B:{c:'b',n:'Write response channel',dir:'Subordinate → Manager',go:'b',
+  d:'Write transaction의 <b>완료와 결과</b>(성공/에러)를 알려줍니다.',
+  k:['beat마다가 아니라 <b>transaction 전체에 대해 1번</b> 응답','마지막 write data(<code>WLAST</code>) 이후에만 응답','Signal prefix: <code>B</code>']},
+ AR:{c:'ar',n:'Read address (request) channel',dir:'Manager → Subordinate',go:'ar',
+  d:'Read transaction의 <b>어디서, 어떻게</b> 읽을지를 전달합니다.',
+  k:['Transaction마다 AR transfer 1번','Write 쪽(AW)과 완전히 독립: Read와 Write 동시 진행 가능','Signal prefix: <code>AR</code>']},
+ R:{c:'r',n:'Read data channel',dir:'Subordinate → Manager',go:'r',
+  d:'<b>Read data와 read response</b>를 함께 전달합니다. 별도의 read response channel은 없습니다.',
+  k:['Transaction마다 <code>ARLEN</code>+1번의 transfer','<code>RRESP</code>는 beat마다 존재, <code>RLAST</code>가 마지막 beat 표시','Signal prefix: <code>R</code>']}
+};
+function arrow(x1,x2,y,c,h=24){const d=x2>x1?1:-1,t=x2-d*22;
+  return `<path class="band" d="M${x1} ${y-h/2}H${t}V${y-h/2-8}L${x2} ${y}L${t} ${y+h/2+8}V${y+h/2}H${x1}Z" fill="var(--${c})" fill-opacity=".18" stroke="var(--${c})" stroke-width="1.5"/>`}
+function box(x,y,w,h,l1,l2){return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="var(--panel)" stroke="var(--mut)" stroke-width="1.5"/>
+<text x="${x+w/2}" y="${y+h/2-4}" text-anchor="middle" font-size="18" font-weight="700">${l1}</text><text x="${x+w/2}" y="${y+h/2+19}" text-anchor="middle" font-size="14">${l2}</text>`}
+slide('arch','1. AXI Architecture','5개의 독립 Channel','AXI는 transaction 기반 protocol이며 <b>5개의 독립 Channel</b>을 정의합니다. 화살표(Channel)를 클릭해 보세요.',`
+<div class="body"><div style="width:720px"><svg viewBox="0 0 720 500" width="720" height="500">
+${box(0,20,130,460,'Manager','interface')}${box(590,20,130,460,'Subordinate','interface')}
+<text x="360" y="22" text-anchor="middle" font-size="13" style="fill:var(--mut)">WRITE</text>
+<text x="360" y="320" text-anchor="middle" font-size="13" style="fill:var(--mut)">READ</text>
+<line x1="150" x2="570" y1="292" y2="292" stroke="var(--line)" stroke-dasharray="6 5"/>
+${Object.entries(CH).map(([k,v],i)=>{const y=[66,148,230,368,445][i],back=v.dir.startsWith('Sub');
+ return `<g class="clk" data-ch="${k}" aria-label="${v.n}">${arrow(back?580:140,back?140:580,y,v.c,40)}
+ <text x="360" y="${y-2}" text-anchor="middle" font-size="17" font-weight="700">${k} · ${v.n.replace(' (request)','')}</text>
+ <text x="360" y="${y+15}" text-anchor="middle" font-size="12.5">${v.dir}</text></g>`}).join('')}
+</svg></div><div class="col" style="flex:1"><div class="panel" id="archP" style="flex:1"></div></div></div>`,
+el=>{const p=$('#archP',el),gs=$$('[data-ch]',el);
+ const sel=k=>{const v=CH[k];gs.forEach(g=>g.style.opacity=g.dataset.ch===k?1:.4);
+  p.innerHTML=`<h3 style="color:var(--${v.c})">${k} · ${v.n}</h3><span class="tag">${v.dir}</span><p style="margin-top:10px">${v.d}</p><ul>${v.k.map(x=>`<li>${x}</li>`).join('')}</ul>
+  <p class="mono" style="margin-top:10px;font-size:13px">${k}VALID / ${k}READY</p><div class="row" style="margin-top:10px"><button data-d>Signal list 보기 →</button><button data-a>전체 보기</button></div>`;
+  $('[data-d]',p).onclick=()=>go(v.go);$('[data-a]',p).onclick=all};
+ const all=()=>{gs.forEach(g=>g.style.opacity=1);p.innerHTML=`<h3>핵심 개념</h3><ul><li><b>Request channel</b>(AW, AR): 전송할 data의 성격을 담은 control 정보</li><li><b>Data channel</b>(W, R): Manager↔Subordinate 간 data 이동</li><li><b>Response</b>: Write는 B channel, Read는 R channel에 함께 실림</li><li>각 Channel은 <b>단방향</b>이며 자체 <code>VALID</code>/<code>READY</code>를 가짐</li></ul><h3 style="margin-top:14px">이 구조가 주는 것</h3><ul><li>Data보다 주소를 먼저 발행</li><li>Multiple outstanding transaction</li><li>Out-of-order completion</li></ul>`};
+ gs.forEach(g=>clickable(g,()=>sel(g.dataset.ch)));all()});
+
+/* ───────── 3,4. Figure A1.1 / A1.2 ───────── */
+function flowSlide(id,title,sub,lanes,items,steps,cap){
+ const svg=`<svg viewBox="0 0 1196 360" width="1196" height="360">${box(0,10,150,340,'Manager','interface')}${box(1046,10,150,340,'Subordinate','interface')}
+ ${lanes.map(l=>`<g class="clk" data-l="${l.k}" aria-label="${l.n}">${arrow(l.back?1034:162,l.back?162:1034,l.y,CH[l.k].c,56)}
+ <text x="598" y="${l.y-44}" text-anchor="middle" font-size="15" font-weight="700">${l.n}</text></g>`).join('')}
+ ${items.map((t,i)=>`<g class="clk" data-i="${i}" aria-label="${t.t.join(' ')}"><rect x="${t.x}" y="${t.y-22}" width="${t.w}" height="44" rx="7" fill="var(--card)" stroke="var(--${CH[t.k].c})" stroke-width="2"/>
+ ${t.t.map((s,j)=>`<text x="${t.x+t.w/2}" y="${t.y+(t.t.length>1?-3+j*16:5)}" text-anchor="middle" font-size="13.5">${s}</text>`).join('')}</g>`).join('')}</svg>`;
+ slide(id,'1. AXI Architecture',title,sub,`${svg}
+ <div class="row" style="margin:6px 0 10px"><button data-play class="sel">▶ 순서 재생</button><button data-step>한 단계씩</button><button data-reset>처음으로</button><span class="tag">${cap}</span></div>
+ <div class="panel" data-p style="flex:1"></div>`,el=>{
+  const p=$('[data-p]',el),its=$$('[data-i]',el);let n=-1,tm=null;
+  const stop=()=>{clearInterval(tm);tm=null};
+  const paint=()=>{its.forEach(g=>{const s=items[+g.dataset.i].s,r=$('rect',g);g.style.opacity=n<0||s<=n?1:.22;r.classList.toggle('pulse',s===n);r.style.fill=s===n?'var(--acc-bg)':'var(--card)'});
+   p.innerHTML=n<0?'<b>재생</b>을 누르거나 Channel / 상자를 클릭하세요. 상자를 클릭하면 해당 단계가 표시됩니다.':`<b>Step ${n+1}/${steps.length}</b> · ${steps[n]}`};
+  const next=()=>{n=Math.min(n+1,steps.length-1);paint()};
+  $('[data-play]',el).onclick=()=>{stop();n=-1;next();tm=setInterval(()=>{if(n>=steps.length-1)stop();else next()},1300)};
+  $('[data-step]',el).onclick=()=>{stop();if(n>=steps.length-1)n=-1;next()};
+  $('[data-reset]',el).onclick=()=>{stop();n=-1;paint()};
+  its.forEach(g=>clickable(g,()=>{stop();n=items[+g.dataset.i].s;paint()}));
+  $$('[data-l]',el).forEach(g=>clickable(g,()=>{stop();n=-1;paint();const k=g.dataset.l,v=CH[k];p.innerHTML=`<b style="color:var(--${v.c})">${k} · ${v.n}</b> <span class="tag">${v.dir}</span><p>${v.d}</p>${v.k.join(' · ')}`}));
+  el.stop=stop;paint()});
+}
+/* 오른쪽 방향 channel은 먼저 보낸 것이 Subordinate 쪽(오른쪽)에 위치 */
+flowSlide('wr','Write의 Channel 구조 (Figure A1.1)','Write transaction은 <b>AW → W → B</b> 세 Channel을 사용합니다.',
+ [{k:'AW',n:'Write address (request) channel',y:68},{k:'W',n:'Write data channel',y:188},{k:'B',n:'Write response channel',y:308,back:true}],
+ [{k:'AW',s:0,x:770,y:68,w:200,t:['Address and control']},
+  {k:'W',s:4,x:290,y:188,w:150,t:['Write data D3','WLAST=1']},{k:'W',s:3,x:455,y:188,w:150,t:['Write data D2']},{k:'W',s:2,x:620,y:188,w:150,t:['Write data D1']},{k:'W',s:1,x:785,y:188,w:150,t:['Write data D0']},
+  {k:'B',s:5,x:300,y:308,w:180,t:['Write response']}],
+ ['<code>AW</code>: Manager가 시작 주소와 control 정보를 보냅니다 (예: <code>AWLEN</code>=3, 4 beat).','<code>W</code>: 1번째 data beat D0.','<code>W</code>: 2번째 data beat D1.','<code>W</code>: 3번째 data beat D2.','<code>W</code>: 마지막 beat D3. <code>WLAST</code>를 HIGH로 표시합니다.','<code>B</code>: Subordinate가 transaction 전체에 대한 응답을 <b>한 번</b> 보냅니다.'],
+ '4-beat write 예시 · AW와 W의 선후 관계는 고정이 아니며 W가 먼저/동시에 보일 수 있음');
+flowSlide('rd','Read의 Channel 구조 (Figure A1.2)','Read transaction은 <b>AR → R</b> 두 Channel을 사용합니다.',
+ [{k:'AR',n:'Read address (request) channel',y:90},{k:'R',n:'Read data channel',y:260,back:true}],
+ [{k:'AR',s:0,x:770,y:90,w:200,t:['Address and control']},
+  {k:'R',s:1,x:225,y:260,w:165,t:['Read data D0','+ RRESP']},{k:'R',s:2,x:405,y:260,w:165,t:['Read data D1','+ RRESP']},{k:'R',s:3,x:585,y:260,w:165,t:['Read data D2','+ RRESP']},{k:'R',s:4,x:765,y:260,w:165,t:['Read data D3','RRESP, RLAST=1']}],
+ ['<code>AR</code>: Manager가 시작 주소와 control 정보를 보냅니다 (예: <code>ARLEN</code>=3, 4 beat).','<code>R</code>: D0와 그 beat의 <code>RRESP</code>.','<code>R</code>: D1와 <code>RRESP</code>.','<code>R</code>: D2와 <code>RRESP</code>.','<code>R</code>: 마지막 D3. <code>RLAST</code> HIGH. 별도의 response channel은 없습니다.'],
+ '4-beat read 예시 · R은 항상 AR 이후에 발생');
+
+/* ───────── 5. Interconnect ───────── */
+slide('ic','1. AXI Architecture','Interface와 Interconnect','하나의 interface 정의를 Manager↔Interconnect, Interconnect↔Subordinate, Manager↔Subordinate에 모두 사용합니다.',`
+<div class="body"><div style="width:720px"><svg viewBox="0 0 720 480" width="720" height="480">
+${[0,1,2].map(i=>`<line x1="${150+i*210}" x2="${150+i*210}" y1="80" y2="200" stroke="var(--acc)" stroke-width="4"/>`+box(70+i*210,15,160,65,'Manager '+(i+1),'')).join('')}
+${[0,1,2,3].map(i=>`<line x1="${90+i*180}" x2="${90+i*180}" y1="290" y2="395" stroke="var(--acc)" stroke-width="4"/>`+box(15+i*180,395,150,65,'Subordinate '+(i+1),'')).join('')}
+<g class="clk" data-t="ic" aria-label="Interconnect"><rect x="20" y="200" width="680" height="90" rx="14" fill="var(--acc-bg)" stroke="var(--acc)" stroke-width="2"/><text x="360" y="252" text-anchor="middle" font-size="22" font-weight="700">Interconnect</text></g>
+${[[360,140,'if'],[360,342,'rs']].map(([x,y,k])=>`<g class="clk" data-t="${k}" aria-label="${k==='if'?'Interface':'Register slice'}"><rect x="${x+25}" y="${y-18}" width="150" height="36" rx="18" fill="var(--card)" stroke="var(--acc)"/><text x="${x+100}" y="${y+5}" text-anchor="middle" font-size="13.5">${k==='if'?'AXI interface ⓘ':'Register slice ⓘ'}</text></g>`).join('')}
+</svg></div><div class="panel" data-p style="flex:1"></div></div>`,el=>{
+ const T={ic:'<h3>Interconnect</h3><p>여러 Manager와 Subordinate를 연결합니다. Manager/Subordinate port를 대칭으로 가진 또 하나의 device로 볼 수 있습니다.</p><p><b>대표 topology</b></p><ul><li>Shared request + shared data</li><li>Shared request + multiple data channels</li><li>Multilayer (multiple request/data)</li></ul><p>보통 request bandwidth 요구가 data보다 훨씬 작아, shared request + multiple data 구성이 성능과 복잡도의 균형이 좋습니다.</p>',
+ if:'<h3>AXI interface</h3><p>5개 Channel로 이루어진 동일한 interface 정의가 모든 연결 지점에 적용됩니다.</p><ul><li>Single clock <code>ACLK</code>, rising edge에서 sampling</li><li>Active-LOW reset <code>ARESETn</code></li><li>Interface의 input과 output 사이에 combinational path 금지</li></ul><div class="note">DV 관점: 같은 interface이므로 AXI UVM agent / protocol assertion을 모든 연결 지점에 재사용할 수 있습니다.</div>',
+ rs:'<h3>Register slice</h3><p>각 Channel은 단방향이고 Channel 간 고정된 cycle 관계가 없으므로, <b>거의 어디에나</b> register slice를 삽입할 수 있습니다.</p><ul><li>대가: latency 1 cycle 증가</li><li>이득: 긴 timing path 분리, 최대 동작 주파수 향상</li></ul><div class="note">그 결과 AW보다 W가 먼저 도착하는 상황도 정상입니다.</div>'};
+ const p=$('[data-p]',el);$$('[data-t]',el).forEach(g=>clickable(g,()=>p.innerHTML=T[g.dataset.t]));p.innerHTML=T.ic});
+
+/* ───────── Waveform helper ───────── */
+function wave(o){const {v,r,info,cw=110,hit=true,edit=false,bad=[]}=o,n=v.length,x0=100,W=x0+n*cw+14;
+ const bit=(a,y,c,k)=>{let d='';a.forEach((b,i)=>{const yy=b?y:y+30;d+=(i?'V':`M${x0} `)+yy+`H${x0+(i+1)*cw}`});
+  return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5"/>`+(edit?a.map((b,i)=>`<rect data-k="${k}" data-c="${i}" x="${x0+i*cw+3}" y="${y-6}" width="${cw-6}" height="42" rx="5" fill="${c}" fill-opacity=".07" stroke="${c}" stroke-opacity=".35" style="cursor:pointer"><title>${k.toUpperCase()} cycle ${i} 토글</title></rect>`).join(''):'')};
+ let s=`<svg viewBox="0 0 ${W} 250" width="${W}" height="250">`;
+ for(let i=0;i<=n;i++){const x=x0+i*cw,t=hit&&i>0&&v[i-1]&&r[i-1];
+  s+=`<line x1="${x}" x2="${x}" y1="20" y2="232" stroke="${t?'var(--ok)':'var(--line)'}" stroke-width="${t?3:1}" ${t?'':'stroke-dasharray="3 4"'}/><text x="${x}" y="13" text-anchor="middle" font-size="12" style="fill:${t?'var(--ok)':'var(--mut)'}">${i}${t?' ✔':''}</text>`}
+ ['ACLK','INFO','VALID','READY'].forEach((l,i)=>s+=`<text x="4" y="${[47,97,150,208][i]}" font-size="14" font-weight="700">${l}</text>`);
+ let c='';for(let i=0;i<n;i++){const x=x0+i*cw;c+=`M${x} 52V28H${x+cw/2}V52H${x+cw}`}
+ s+=`<path d="${c}" fill="none" stroke="var(--mut)" stroke-width="1.5"/>`;
+ info.forEach((t,i)=>{const x=x0+i*cw;s+=`<g ${edit?`data-k="i" data-c="${i}" style="cursor:pointer"`:''}><rect x="${x+2}" y="76" width="${cw-4}" height="32" rx="6" fill="${t?'var(--acc-bg)':'var(--panel)'}" stroke="${bad.includes(i)?'var(--bad)':'var(--line)'}" stroke-width="${bad.includes(i)?3:1}"/><text x="${x+cw/2}" y="97" text-anchor="middle" font-size="14">${t||'—'}</text></g>`});
+ s+=bit(v,130,'var(--aw)','v')+bit(r,188,'var(--b)','r');
+ bad.forEach(i=>s+=`<text x="${x0+i*cw+cw/2}" y="244" text-anchor="middle" font-size="13" style="fill:var(--bad)">⚠ 위반</text>`);
+ return s+'</svg>'}
+
+/* ───────── 6. Handshake 기본 ───────── */
+const HS=[
+ {n:'① VALID 먼저',v:[0,1,1,0,0],r:[0,0,1,0,0],i:['','A','A','',''],t:'source가 edge 1 뒤에 정보를 싣고 <code>VALID</code>를 올립니다. destination은 edge 2 뒤에 <code>READY</code>를 올리고, <b>edge 3에서 transfer</b>가 일어납니다. source는 그때까지 정보를 <b>stable</b>하게 유지해야 합니다.'},
+ {n:'② READY 먼저',v:[0,0,1,0,0],r:[0,1,1,0,0],i:['','','A','',''],t:'destination이 정보가 오기 전에 <code>READY</code>를 미리 올립니다. edge 2 뒤에 <code>VALID</code>가 올라오면 <b>edge 3에서 single cycle</b>로 transfer됩니다. <code>VALID</code>가 오기 전이라면 <code>READY</code>를 다시 내려도 됩니다.'},
+ {n:'③ 동시에',v:[0,1,0,0,0],r:[0,1,0,0,0],i:['','A','','',''],t:'source와 destination이 edge 1 뒤에 동시에 준비를 알리면 <b>edge 2에서 바로</b> transfer됩니다.'}];
+slide('hs','2. Channel Handshake (A3.2)','VALID / READY Handshake 기본','모든 AXI Channel이 같은 방식을 씁니다. <b>rising edge에서 VALID와 READY가 모두 HIGH일 때만</b> transfer가 일어납니다. 양쪽 모두 속도를 조절할 수 있는 two-way flow control입니다.',`
+<div class="row" data-tabs>${HS.map((h,i)=>`<button data-h="${i}">${h.n}</button>`).join('')}</div>
+<div data-w style="margin:12px auto 6px"></div><div class="panel" data-p></div>
+<div class="body" style="margin-top:12px;flex:none"><div class="panel" style="flex:1"><b>source (정보를 보내는 쪽)</b><br><code>VALID</code>로 “유효한 address / data / control이 있다”를 표시</div><div class="panel" style="flex:1"><b>destination (받는 쪽)</b><br><code>READY</code>로 “받을 수 있다”를 표시</div><div class="panel" style="flex:1.2"><b>Channel별 source</b><br>AW, W, AR: Manager · B, R: Subordinate</div></div>`,
+el=>{const bs=$$('[data-h]',el);const f=i=>{const h=HS[i];pick(bs,bs[i]);$('[data-w]',el).innerHTML=wave({v:h.v,r:h.r,info:h.i,cw:170});$('[data-p]',el).innerHTML=h.t};bs.forEach((b,i)=>b.onclick=()=>f(i));f(0)});
+
+/* ───────── 7. 규칙 ───────── */
+const RULES=[
+ {t:'VALID는 READY를 기다리면 안 된다',tag:'MUST NOT',d:'source는 <code>READY</code>가 올라오기를 <b>기다렸다가 <code>VALID</code>를 올려서는 안 됩니다</b>. destination은 <code>VALID</code>를 보고 <code>READY</code>를 올리는 것이 허용되므로, 양쪽이 서로 기다리면 <b>deadlock</b>이 됩니다.',
+  c:`// SVA만으로 "기다림"을 직접 증명하기는 어렵습니다.\n// TB의 Subordinate driver가 VALID를 본 뒤에만 READY를 올리도록\n// 구성하고, watchdog으로 hang을 검출합니다.\nforever begin\n  @(vif.s_cb iff vif.s_cb.AWVALID);   // DUT가 먼저 올려야 진행\n  repeat (dly) @(vif.s_cb);\n  vif.s_cb.AWREADY <= 1'b1;\n  @(vif.s_cb);\n  vif.s_cb.AWREADY <= 1'b0;\nend`},
+ {t:'VALID는 handshake까지 유지',tag:'MUST',d:'한 번 올린 <code>VALID</code>는 <code>VALID</code>와 <code>READY</code>가 모두 HIGH인 rising edge까지 <b>내리면 안 됩니다</b>.',
+  c:`property p_awvalid_hold;\n  @(posedge ACLK) disable iff (!ARESETn)\n  AWVALID && !AWREADY |=> AWVALID;\nendproperty\na_awvalid_hold: assert property (p_awvalid_hold);`},
+ {t:'대기 중 정보는 stable',tag:'MUST',d:'<code>VALID</code>가 HIGH이고 아직 transfer 전이라면 source는 address / data / control 값을 <b>바꾸면 안 됩니다</b>.',
+  c:`property p_aw_stable;\n  @(posedge ACLK) disable iff (!ARESETn)\n  AWVALID && !AWREADY |=>\n    $stable({AWID, AWADDR, AWLEN, AWSIZE, AWBURST});\nendproperty\na_aw_stable: assert property (p_aw_stable);`},
+ {t:'READY는 VALID를 기다려도 된다',tag:'MAY',d:'destination은 <code>VALID</code>를 본 뒤에 <code>READY</code>를 올려도 되고, 먼저 올려도 됩니다. <code>VALID</code>가 오기 전에는 <code>READY</code>를 내려도 됩니다.<br>AW/AR의 <code>READY</code> default는 <b>HIGH 권장</b>(LOW면 transfer에 최소 2 cycle).',
+  c:`// 검증 시 READY 패턴을 randomize:\nrand ready_mode_e mode; // ALWAYS_HIGH, BEFORE_VALID,\n                        // AFTER_VALID, TOGGLE\nconstraint c_dly { dly dist {0:=4, [1:5]:/4, [6:30]:/1}; }`},
+ {t:'Reset 중 / 직후',tag:'MUST',d:'Reset 중 Manager는 <code>AWVALID</code>, <code>WVALID</code>, <code>ARVALID</code>를, Subordinate는 <code>BVALID</code>, <code>RVALID</code>를 <b>LOW</b>로 구동합니다.<br><code>ARESETn</code>은 비동기 assert 가능, deassert는 <code>ACLK</code> rising edge에 동기. Manager가 <code>VALID</code>를 올릴 수 있는 가장 이른 시점은 <code>ARESETn</code>이 HIGH인 rising edge 이후입니다.',
+  c:`a_rst_low: assert property (@(posedge ACLK)\n  !ARESETn |-> !AWVALID && !WVALID && !ARVALID\n               && !BVALID && !RVALID);\n\na_rst_exit: assert property (@(posedge ACLK)\n  $rose(ARESETn) |-> !AWVALID && !WVALID && !ARVALID);`},
+ {t:'Combinational path 금지',tag:'MUST NOT',d:'Manager / Subordinate interface에서 <b>input 신호와 output 신호 사이에 combinational path가 있으면 안 됩니다</b>. 예: <code>AWVALID</code>(input)로 <code>AWREADY</code>(output)를 조합 논리로 만드는 구조.',
+  c:`// Simulation assertion보다 lint / STA / 구조 분석으로 확인하는 항목\n// (금지 예)\nassign AWREADY = AWVALID & !fifo_full;`}];
+slide('rule','2. Channel Handshake (A3.2)','반드시 지켜야 하는 원칙','규칙을 클릭하면 설명과 검증 예시(SVA / SystemVerilog)가 나옵니다.',`
+<div class="body"><div class="col" style="width:380px">${RULES.map((r,i)=>`<button class="card" data-r="${i}" style="padding:10px 14px"><span class="tag">${r.tag}</span><b style="margin:4px 0 0;font-size:15.5px">${r.t}</b></button>`).join('')}</div>
+<div class="panel" data-p style="flex:1"></div></div><div class="src">예시 코드는 설명용이며 규격 문서의 코드가 아닙니다. W, B, AR, R Channel에도 같은 형태로 적용합니다.</div>`,
+el=>{const bs=$$('[data-r]',el);const f=i=>{const r=RULES[i];bs.forEach((b,j)=>{b.style.borderColor=i===j?'var(--acc)':'';b.style.background=i===j?'var(--acc-bg)':''});$('[data-p]',el).innerHTML=`<h3>${r.t}</h3><p>${r.d}</p><pre>${r.c.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</pre>`};bs.forEach((b,i)=>b.onclick=()=>f(i));f(0)});
+
+/* ───────── 8. 실습 ───────── */
+slide('play','2. Channel Handshake','Handshake 실습: 직접 Waveform 만들기','VALID, READY 칸과 INFO 상자를 클릭해 값을 바꿔 보세요. 초록 선은 transfer, 빨간 표시는 protocol 위반입니다.',`
+<div class="row"><button data-pre="ok">정상 back-to-back</button><button data-pre="drop">위반: VALID 철회</button><button data-pre="chg">위반: INFO 변경</button><button data-pre="clr">모두 지우기</button></div>
+<div data-w style="margin:16px auto"></div><div data-m></div>`,el=>{
+ let v,r,info;const P={ok:[[0,1,1,1,1,0,0,0],[0,0,1,1,1,0,0,0],['','A','A','B','C','','','']],drop:[[0,1,1,0,0,0,0,0],[0,0,0,0,1,0,0,0],['','A','A','','','','','']],chg:[[0,1,1,1,0,0,0,0],[0,0,0,1,0,0,0,0],['','A','B','B','','','','']],clr:[Array(8).fill(0),Array(8).fill(0),Array(8).fill('')]};
+ const draw=()=>{const bad=[],m=[];let cnt=0;for(let i=0;i<8;i++){if(v[i]&&r[i])cnt++;
+   if(i<7&&v[i]&&!r[i]){if(!v[i+1]){bad.push(i+1);m.push(`cycle ${i+1}: handshake 전에 <code>VALID</code>가 내려갔습니다.`)}else if(info[i+1]!==info[i]){bad.push(i+1);m.push(`cycle ${i+1}: 대기 중에 INFO가 ${info[i]||'—'} → ${info[i+1]||'—'}로 바뀌었습니다.`)}}}
+  $('[data-w]',el).innerHTML=wave({v,r,info,cw:125,edit:true,bad});
+  const pend=v[7]&&!r[7]?' · 마지막 cycle의 요청은 아직 pending':'';
+  $('[data-m]',el).innerHTML=m.length?`<div class="msg bad"><b>위반 ${m.length}건</b> · ${m.join('<br>')}<br>Transfer ${cnt}회${pend}</div>`:`<div class="msg ok"><b>위반 없음</b> · Transfer ${cnt}회${pend}</div>`};
+ const load=k=>{[v,r,info]=P[k].map(a=>[...a]);draw()};
+ $('[data-w]',el).addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(!t)return;const c=+t.dataset.c,k=t.dataset.k;
+  if(k==='v')v[c]^=1;else if(k==='r')r[c]^=1;else{const o=['','A','B','C','D'];info[c]=o[(o.indexOf(info[c])+1)%5]}draw()});
+ $$('[data-pre]',el).forEach(b=>b.onclick=()=>load(b.dataset.pre));load('ok')});
+
+/* ───────── 9. Dependencies ───────── */
+const DEP={
+ w:{pos:{AWVALID:[60,60],WVALID:[60,230],AWREADY:[290,60],WREADY:[290,230],BVALID:[520,145],BREADY:[690,145]},
+  info:{AWVALID:['Manager는 <code>AWREADY</code> / <code>WREADY</code>를 <b>기다리면 안 됨</b>'],WVALID:['Manager는 <code>AWREADY</code> / <code>WREADY</code>를 <b>기다리면 안 됨</b>','모든 write data beat에 적용'],
+   AWREADY:['<code>AWVALID</code> / <code>WVALID</code>를 기다려도 됨','먼저 올려도 됨'],WREADY:['<code>AWVALID</code> / <code>WVALID</code>를 기다려도 됨','먼저 올려도 됨'],
+   BVALID:['Subordinate는 <code>AWVALID</code>, <code>AWREADY</code>, <code>WVALID</code>, <code>WREADY</code>를 <b>반드시 기다린 뒤</b> 올림','마지막 data(<code>WLAST</code>)도 반드시 기다림','<code>BREADY</code>를 기다리면 <b>안 됨</b>'],BREADY:['<code>BVALID</code>를 기다려도 됨','먼저 올려도 됨']},
+  must:{BVALID:['AWVALID','AWREADY','WVALID','WREADY']},may:{AWREADY:['AWVALID','WVALID'],WREADY:['AWVALID','WVALID'],BREADY:['BVALID']}},
+ r:{pos:{ARVALID:[80,60],ARREADY:[290,230],RVALID:[500,145],RREADY:[690,145]},
+  info:{ARVALID:['Manager는 <code>ARREADY</code>를 <b>기다리면 안 됨</b>'],ARREADY:['<code>ARVALID</code>를 기다려도 됨','먼저 올려도 됨'],
+   RVALID:['Subordinate는 <code>ARVALID</code>와 <code>ARREADY</code>를 <b>반드시 기다린 뒤</b> 올림','<code>RREADY</code>를 기다리면 <b>안 됨</b>'],RREADY:['<code>RVALID</code>를 기다려도 됨','먼저 올려도 됨']},
+  must:{RVALID:['ARVALID','ARREADY']},may:{ARREADY:['ARVALID'],RREADY:['RVALID']}}};
+slide('dep','2. Channel Handshake (A3.4, A3.5)','Channel 간 Handshake 의존성','Signal을 클릭하세요. <b>실선</b> = 반드시 먼저 assert되어야 함, <b>점선</b> = 기다려도 되지만 의무는 아님.',`
+<div class="row"><button data-m="w">Write transaction</button><button data-m="r">Read transaction</button></div>
+<div class="body" style="margin-top:12px"><div style="width:800px" data-g></div><div class="panel" data-p style="flex:1"></div></div>`,
+el=>{const ms=$$('[data-m]',el);let m='w',s='BVALID';
+ const draw=()=>{const D=DEP[m];pick(ms,ms.find(b=>b.dataset.m===m));
+  const edge=(a,b,dash)=>{const [x1,y1]=D.pos[a],[x2,y2]=D.pos[b],c=dash?'var(--mut)':'var(--bad)';
+   const dx=x2-x1,dy=y2-y1,k=Math.min(dx?62/Math.abs(dx):9,dy?26/Math.abs(dy):9),sx=x1+dx*k,sy=y1+dy*k,ex=x2-dx*k,ey=y2-dy*k,an=Math.atan2(ey-sy,ex-sx);
+   return `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${c}" stroke-width="3" ${dash?'stroke-dasharray="7 6"':''}/><path d="M${ex} ${ey}L${ex-14*Math.cos(an-.45)} ${ey-14*Math.sin(an-.45)}L${ex-14*Math.cos(an+.45)} ${ey-14*Math.sin(an+.45)}Z" fill="${c}"/>`};
+  const must=D.must[s]||[],may=D.may[s]||[];
+  $('[data-g]',el).innerHTML=`<svg viewBox="0 0 760 300" width="800" height="316">${must.map(a=>edge(a,s)).join('')}${may.map(a=>edge(a,s,1)).join('')}
+  ${Object.entries(D.pos).map(([n,[x,y]])=>`<g class="clk" data-n="${n}" aria-label="${n}" style="opacity:${n===s||must.includes(n)||may.includes(n)?1:.45}"><rect x="${x-58}" y="${y-22}" width="116" height="44" rx="8" fill="${n===s?'var(--acc-bg)':'var(--panel)'}" stroke="${n===s?'var(--acc)':'var(--mut)'}" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700">${n}</text></g>`).join('')}</svg>
+  <div class="note">${m==='w'?'Write response는 항상 마지막 write transfer 뒤에 옵니다. AW와 W 사이에는 순서 제약이 없어 W가 먼저 나타날 수 있습니다.':'Read data와 response는 항상 read request 뒤에 옵니다.'}</div>`;
+  $$('[data-n]',el).forEach(g=>clickable(g,()=>{s=g.dataset.n;draw()}));
+  $('[data-p]',el).innerHTML=`<h3>${s}</h3><ul>${D.info[s].map(x=>`<li>${x}</li>`).join('')}</ul>`};
+ ms.forEach(b=>b.onclick=()=>{m=b.dataset.m;s=m==='w'?'BVALID':'RVALID';draw()});draw()});
+
+/* ───────── Signal slides ───────── */
+const enc=(h,rows)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td style="padding:4px 8px">${x}</td>`).join('')}</tr>`).join('')}</table>`;
+const M='Manager',S='Subordinate';
+const valid=(p,src,what)=>[p+'VALID','1',src,'Valid indicator',`${what}가 유효함을 표시합니다.`,
+ `<ul><li>유효한 값을 구동할 때만 assert</li><li><code>${p}READY</code>를 기다리지 않고 assert</li><li>handshake까지 유지, payload stable</li><li>Reset 중에는 LOW</li></ul>`];
+const ready=(p,src,t,d)=>[p+'READY','1',src,'Ready indicator',t,d];
+/* ───────── AxREGION / AxLOCK / AxCACHE / AxPROT ───────── */
+const regionSig=(p)=>[p+'REGION','4',M,'Region identifier','한 interface 안의 <b>address region</b>(최대 16개)을 구분합니다.',
+ `<ul><li>상위 address bit의 decode 결과를 전달 → Subordinate의 address decode 부담 제거</li><li><b>4KB address 공간 안에서는 값이 일정</b>해야 함</li><li>여러 logical interface를 가진 Subordinate를 위해 보통 <b>Interconnect가 생성</b></li><li>default <code>4'h0</code>, 새로운 address space를 만드는 것은 아님</li><li>같은 ID로 서로 다른 region에 보낸 request의 응답 순서도 지켜야 함</li></ul><div class="note">사용 예: peripheral의 data path와 control register를 서로 다른 region으로 접근. DV: 지원하지 않는 region 접근에도 protocol에 맞게 응답하는지 확인합니다.</div>`];
+const lockSig=(p,rw)=>[p+'LOCK','1',M,'Exclusive access indicator','HIGH면 <b>exclusive access</b> request입니다.',
+ `<p><b>Exclusive sequence</b> (semaphore 동작, bus를 점유하지 않음)</p><ol style="padding-left:18px;margin-bottom:8px"><li>Exclusive read (<code>ARLOCK=1</code>) → 지원하면 <code>RRESP=EXOKAY</code></li><li>read 완료 후, 같은 ID와 주소로 exclusive write (<code>AWLOCK=1</code>)</li><li>그 사이 다른 write가 없었으면 <code>BRESP=EXOKAY</code>(갱신), 있었으면 <code>OKAY</code>(<b>갱신 안 됨</b>)</li></ol>
+ <p><b>제약</b></p><ul><li>주소는 전체 byte 수(Size×Length)에 align</li><li>전체 byte 수는 2의 거듭제곱, 최대 128</li><li>Length 최대 16</li><li>read와 write의 ID, ADDR, REGION, LEN, SIZE, BURST, CACHE[1:0], PROT 등을 동일하게</li></ul><div class="note"><span class="tag">AXI4</span> AxLOCK은 1 bit. AXI3의 2 bit locked transaction 지원은 제거되었습니다.</div>`];
+const MT=[['Device Non-bufferable',['0000'],['0000']],['Device Bufferable',['0001'],['0001']],['Normal Non-cacheable Non-bufferable',['0010'],['0010']],['Normal Non-cacheable Bufferable',['0011'],['0011']],
+ ['Write-Through No-Allocate',['1010'],['0110']],['Write-Through Read-Allocate',['1110','0110'],['0110']],['Write-Through Write-Allocate',['1010'],['1110','1010']],['Write-Through Read and Write-Allocate',['1110'],['1110']],
+ ['Write-Back No-Allocate',['1011'],['0111']],['Write-Back Read-Allocate',['1111','0111'],['0111']],['Write-Back Write-Allocate',['1011'],['1111','1011']],['Write-Back Read and Write-Allocate',['1111'],['1111']]];
+function bitPicker(host,names,init,result){let v=init;const w=names.length;
+ const draw=()=>{host.innerHTML=`<div class="row" style="flex-wrap:nowrap;gap:6px">${names.map((_,k)=>{const i=w-1-k,on=v>>i&1;return `<button class="bit${on?' sel':''}" data-bit="${i}" aria-pressed="${!!on}">[${i}] = ${on}<br>${names[i][on]}</button>`}).join('')}</div><div style="margin:8px 0 10px">${result(v,v.toString(2).padStart(w,'0'))}</div>`;
+  $$('[data-bit]',host).forEach(b=>b.onclick=()=>{v^=1<<+b.dataset.bit;draw()})};draw()}
+const cacheSig=(p)=>{const rd=p==='AR',a=rd?'Allocate':'Other Alloc',o=rd?'Other Alloc':'Allocate';
+ return [p+'CACHE','4',M,'Memory attributes','request의 <b>memory attribute</b> (buffering, 수정, cache 할당).',
+ `<div class="sub" style="margin:0 0 6px">bit를 눌러 memory type을 확인하세요.</div><div data-pick></div>
+ <ul><li><b>Bufferable [0]</b>: 1이면 중간 지점에서 write response 가능</li><li><b>Modifiable [1]</b>: 1이면 split / merge 가능. 0이면 불가(Length 16 초과의 split 등 예외 있음)</li><li><b>[2], [3]</b>: cache lookup / 할당 hint. 둘 다 0이면 lookup 불필요</li><li><code>${p}CACHE[2]</code> = ${a}, <code>[3]</code> = ${o} (<b>read와 write는 위치가 반대</b>)</li></ul>`,
+ el=>bitPicker($('[data-pick]',el),[['Non-buf','Bufferable'],['Non-mod','Modifiable'],[a+' ✕',a],[o+' ✕',o]],3,(v,b)=>{
+  const hit=MT.filter(m=>m[rd?1:2].includes(b)).map(m=>m[0]+(m[rd?1:2][0]!==b?' (허용되지만 비권장)':''));
+  return hit.length?`<div class="msg ok"><code>${p}CACHE = 4'b${b}</code><br><b>${hit.join('<br>')}</b></div>`:`<div class="msg bad"><code>${p}CACHE = 4'b${b}</code><br><b>Reserved</b> encoding</div>`})]};
+const protSig=(p)=>[p+'PROT','3',M,'Access attributes','access <b>권한 / security / 종류</b>를 표시합니다.',
+ `<div class="sub" style="margin:0 0 6px">bit를 눌러 의미를 확인하세요.</div><div data-pick></div>
+ ${enc(['Bit','0','1'],[['<code>[0]</code>','Unprivileged','Privileged'],['<code>[1]</code>','Secure','Non-secure'],['<code>[2]</code>','Data','Instruction']])}
+ <ul style="margin-top:8px"><li>Secure와 Non-secure는 <b>서로 다른 address space</b>처럼 취급 가능</li><li><code>[2]</code>는 hint. instruction임이 확실하지 않으면 0 권장</li></ul><div class="note"><span class="tag">Issue K</span> RME를 쓰면 <code>${p}NSE</code>가 추가되어 Root / Realm까지 구분합니다 (AXI4에는 없음).</div>`,
+ el=>bitPicker($('[data-pick]',el),[['Unprivileged','Privileged'],['Secure','Non-secure'],['Data','Instruction']],2,(v,b)=>`<div class="msg ok"><code>${p}PROT = 3'b${b}</code> · <b>${v&1?'Privileged':'Unprivileged'}, ${v&2?'Non-secure':'Secure'}, ${v&4?'Instruction':'Data'}</b></div>`)];
+const addrSig=(p,rw)=>[
+ valid(p,M,rw+' request'),
+ ready(p,S,`Subordinate가 ${rw} request를 받을 수 있음을 표시합니다.`,`<ul><li>default는 HIGH/LOW 모두 가능, <b>HIGH 권장</b></li><li>LOW default면 transfer에 최소 2 cycle</li><li>HIGH인 동안에는 제시되는 유효한 request를 받을 수 있어야 함</li></ul>`),
+ [p+'ID',`ID_${rw[0].toUpperCase()}_WIDTH`,M,'Transaction identifier',`${rw} transaction의 식별자(ordering 기준)입니다.`,
+  `<ul><li><b>같은 ID</b>의 transaction은 순서 유지</li><li><b>다른 ID</b> 간에는 순서 제약 없음 → out-of-order 가능</li><li>응답의 <code>${rw==='write'?'BID':'RID'}</code>는 이 값과 일치해야 함</li><li>폭은 0~32 bit (0이면 signal 없음)</li></ul><div class="note">DV: scoreboard는 ID별 queue로 request와 response를 matching합니다.</div>`],
+ [p+'ADDR','ADDR_WIDTH',M,'Transaction address',`transaction의 <b>첫 번째 transfer</b> 주소입니다.`,
+  `<ul><li>이후 beat 주소는 <code>${p}SIZE</code>, <code>${p}LEN</code>, <code>${p}BURST</code>로 Subordinate가 계산</li><li><code>ADDR_WIDTH</code> 1~64 (default 32)</li><li>Unaligned start address 지원</li><li><b>transaction은 4KB boundary를 넘을 수 없음</b></li></ul><pre>a_${p.toLowerCase()}_4kb: assert property (@(posedge ACLK) disable iff (!ARESETn)\n  ${p}VALID && ${p}BURST == 2'b01 |->\n  (int'(${p}ADDR[11:0] >> ${p}SIZE) << ${p}SIZE)\n  + ((int'(${p}LEN) + 1) << ${p}SIZE) <= 4096);</pre>`],
+ regionSig(p),
+ [p+'LEN','8',M,'Transaction length',`transfer(beat) 수. <b>Length = ${p}LEN + 1</b>`,
+  `${enc(['Burst','허용 Length'],[['INCR','1 ~ 256 (4KB 제약 내)'],['FIXED','1 ~ 16'],['WRAP','2, 4, 8, 16']])}<ul style="margin-top:8px"><li>default <code>0x00</code> (1 transfer)</li><li><b>Early termination 불가</b>: 모든 beat를 완료해야 함</li></ul><div class="note"><span class="tag">AXI4</span> LEN은 8 bit로 INCR 최대 256 beat. (AXI3는 4 bit, 최대 16)</div>`],
+ [p+'SIZE','3',M,'Transaction size',`각 transfer의 <b>최대 byte 수</b> = 2^${p}SIZE`,
+  `${enc(['값','byte / transfer'],[0,1,2,3,4,5,6,7].map(i=>['<code>3\'b'+i.toString(2).padStart(3,'0')+'</code>',1<<i]))}<ul style="margin-top:8px"><li>data bus 폭(<code>DATA_WIDTH</code>/8)을 넘을 수 없음</li><li>bus보다 작으면 <b>narrow transfer</b></li></ul>`],
+ [p+'BURST','2',M,'Burst attribute',`beat 사이의 <b>주소 증가 방식</b>입니다.`,
+  `${enc(['값','Type','동작'],[['<code>2\'b00</code>','FIXED','같은 주소 반복 (FIFO 접근)'],['<code>2\'b01</code>','INCR','Size만큼 증가 (일반 memory)'],['<code>2\'b10</code>','WRAP','상한에서 하위 boundary로 wrap (cache line)'],['<code>2\'b11</code>','RESERVED','-']])}<ul style="margin-top:8px"><li>default <code>2'b01</code> (INCR)</li><li>WRAP: start address는 Size에 align 필수</li></ul>`],
+ lockSig(p,rw),cacheSig(p),protSig(p)
+];
+const resp=enc(['값','Label','의미'],[['<code>2\'b00</code>','OKAY','정상 완료 (exclusive 접근에서는 실패/미지원)'],['<code>2\'b01</code>','EXOKAY','Exclusive access 성공'],['<code>2\'b10</code>','SLVERR','대상까지 도달했으나 Subordinate에서 에러'],['<code>2\'b11</code>','DECERR','대상에 도달 못 함. 보통 잘못된 주소 decode']]);
+const respNote='<div class="note"><span class="tag">AXI4</span> RESP는 2 bit입니다. Issue K에서는 property에 따라 3 bit까지 확장됩니다.</div>';
+const SIG=[
+ {id:'aw',k:'AW',sec:'3. Write address channel',title:'AW: Write address (request) channel',tb:'Table A2.1',sub:'Write transaction에 필요한 address와 control 정보를 전달합니다. <span class="tag">Manager → Subordinate</span>',rows:addrSig('AW','write'),calc:1},
+ {id:'w',k:'W',sec:'4. Write data channel',title:'W: Write data channel',tb:'Table A2.2',sub:'Write data와 control 정보를 전달합니다. <span class="tag">Manager → Subordinate</span>',strb:1,rows:[
+  valid('W',M,'write data'),
+  ready('W',S,'Subordinate가 write data를 받을 수 있음을 표시합니다.','<ul><li>항상 1 cycle에 받을 수 있는 경우에만 default HIGH 가능</li><li><code>AWVALID</code>/<code>WVALID</code>를 기다린 뒤 올려도 됨</li></ul><div class="note">DV: random back-pressure로 burst 중간 stall을 만들어 <code>WDATA</code> stable을 확인합니다.</div>'),
+  ['WDATA','DATA_WIDTH',M,'Write data','write data 본체입니다.','<ul><li>폭: 8, 16, 32, 64, 128, 256, 512, 1024 bit</li><li>strobe가 LOW인 byte lane은 0 구동 권장</li><li>data는 <b>request를 발행한 순서대로</b> 보내야 함</li></ul><div class="note"><span class="tag">AXI4</span> <code>WID</code>가 없습니다. 서로 다른 transaction의 write data interleaving은 허용되지 않습니다.</div>'],
+  ['WSTRB','DATA_WIDTH / 8',M,'Write data strobes','어느 byte lane이 유효한지 표시합니다.','<ul><li><code>WSTRB[n]</code> ↔ <code>WDATA[8n+7 : 8n]</code></li><li>transaction container 안에서는 임의 조합 가능, <b>모두 0도 가능</b>(해당 beat는 기록 안 함)</li><li>container 밖의 strobe는 반드시 LOW</li></ul><p style="margin-top:8px">아래의 byte lane 실습을 눌러 보세요.</p>'],
+  ['WLAST','1',M,'Last write data','burst의 <b>마지막 write transfer</b>를 표시합니다.','<ul><li>마지막 beat를 구동하는 동안 assert</li><li>beat 수 = <code>AWLEN</code>+1 과 일치해야 함</li><li>Subordinate는 이후에만 <code>BVALID</code> 가능</li></ul><div class="note">DV: beat counter로 <code>WLAST</code> 위치를 check. AW보다 W가 먼저 올 수 있으므로 monitor는 W beat를 queue에 저장했다가 AW와 결합해야 합니다.</div>']]},
+ {id:'b',k:'B',sec:'4. Write response channel',title:'B: Write response channel',tb:'Table A2.3',sub:'Write transaction의 결과를 전달합니다. transaction당 1번. <span class="tag">Subordinate → Manager</span>',rows:[
+  valid('B',S,'write response'),
+  ready('B',M,'Manager가 write response를 받을 수 있음을 표시합니다.','<ul><li>항상 1 cycle에 받을 수 있는 경우에만 default HIGH 가능</li><li><code>BVALID</code>를 기다린 뒤 올려도 됨</li></ul>'),
+  ['BID','ID_W_WIDTH',S,'Transaction identifier','응답 대상 transaction의 ID입니다.','<ul><li>대응하는 request의 <code>AWID</code>와 <b>일치해야 함</b></li><li>같은 ID의 응답은 request 순서대로</li><li>다른 ID의 응답은 순서가 바뀔 수 있음</li></ul>'],
+  ['BRESP','2 <span class="tag">AXI4</span>',S,'Write response','write 결과(성공/에러)입니다.',resp+respNote+'<ul style="margin-top:8px"><li>burst 전체에 대해 하나의 결과</li><li>에러 시 대상 location이 일부만 갱신됐을 수 있음</li></ul>']]},
+ {id:'ar',k:'AR',sec:'5. Read address channel',title:'AR: Read address (request) channel',tb:'Table A2.4',sub:'Read transaction에 필요한 address와 control 정보를 전달합니다. <span class="tag">Manager → Subordinate</span>',rows:addrSig('AR','read'),calc:1},
+ {id:'r',k:'R',sec:'6. Read data channel',title:'R: Read data channel',tb:'Table A2.5',sub:'Read data와 response를 함께 전달합니다. <span class="tag">Subordinate → Manager</span>',inter:1,rows:[
+  valid('R',S,'read data'),
+  ready('R',M,'Manager가 read data를 받을 수 있음을 표시합니다.','<ul><li>read 시작 즉시 data를 받을 수 있는 경우에만 default HIGH 가능</li><li><code>RVALID</code>를 기다린 뒤 올려도 됨</li></ul>'),
+  ['RID','ID_R_WIDTH',S,'Transaction identifier','data가 속한 read transaction의 ID입니다.','<ul><li>대응하는 request의 <code>ARID</code>와 <b>일치해야 함</b></li><li><b>다른 ID</b>의 read data는 beat 단위로 interleave 가능</li><li>같은 ID는 request 순서대로</li></ul><p style="margin-top:8px">아래의 interleaving 예시를 눌러 보세요.</p>'],
+  ['RDATA','DATA_WIDTH',S,'Read data','read data 본체입니다.','<ul><li>폭: 8 ~ 1024 bit (2의 거듭제곱)</li><li>비활성 byte lane은 0 구동 권장</li><li><code>WSTRB</code> 같은 read strobe는 없음: 유효 lane은 address와 size로 결정</li></ul><div class="note">DV: narrow / unaligned read는 유효 byte lane만 비교해야 합니다.</div>'],
+  ['RRESP','2 <span class="tag">AXI4</span>',S,'Read response','해당 <b>beat</b>의 read 결과입니다.',resp+respNote+'<ul style="margin-top:8px"><li><code>RVALID</code>일 때 유효해야 함</li><li>beat마다 값이 다를 수 있음</li><li>에러여도 <code>ARLEN</code>+1 beat를 모두 완료</li></ul>'],
+  ['RLAST','1',S,'Last read data','burst의 <b>마지막 read transfer</b>를 표시합니다.','<ul><li>마지막 beat를 구동하는 동안 assert</li><li>ID별로 <code>ARLEN</code>+1 번째 beat에서 HIGH</li></ul><div class="note">DV: interleaving을 고려해 beat counter를 ID별로 관리합니다.</div>']]}
+];
+SIG.forEach(c=>{
+ const extra=c.calc?`<button data-x="burst" class="sel">Burst 계산기로 실습 →</button>`:c.strb?`<button data-x="strb" class="sel">WSTRB byte lane 실습 →</button>`:c.inter?`<button data-x="il" class="sel">Interleaving 예시 →</button>`:'';
+ slide(c.id,c.sec,c.title,c.sub,`<div class="body"><div class="col" style="width:640px"><table class="${c.rows.length>8?'dense':''}"><tr><th>Name</th><th>Width</th><th>Source</th><th>설명</th></tr>
+ ${c.rows.map((r,i)=>`<tr class="click" data-i="${i}"><td class="mono"><b style="color:var(--${CH[c.k].c})">${r[0]}</b></td><td class="mono" style="font-size:12px">${r[1]}</td><td style="font-size:12.5px">${r[2]}</td><td style="font-size:13px">${r[4]}</td></tr>`).join('')}</table>
+ <div class="row">${extra}</div><div class="src">${c.tb} (Arm IHI 0022 Issue K)에서 핵심 signal만 발췌. 행을 클릭하면 상세 설명.</div></div><div class="panel" data-p style="flex:1"></div></div>`,
+ el=>{const trs=$$('[data-i]',el);const f=i=>{const r=c.rows[i];pick(trs,trs[i]);const p=$('[data-p]',el);p.innerHTML=`<h3 class="mono" style="color:var(--${CH[c.k].c})">${r[0]}</h3><div class="row" style="margin-bottom:10px"><span class="tag">${r[3]}</span><span class="tag">Source: ${r[2]}</span></div><p>${r[4]}</p>${r[5]}`;r[6]?.(p);p.scrollTop=0};
+  trs.forEach((t,i)=>clickable(t,()=>f(i)));f(c.calc?c.rows.findIndex(r=>r[0]===c.k+'LEN'):2);
+  const x=$('[data-x]',el);if(x)x.onclick=()=>go(x.dataset.x)});
+ if(c.id==='aw') burstSlide();
+ if(c.id==='w') strbSlide();
+ if(c.id==='r') ilSlide();
+});
+
+/* ───────── Burst calculator ───────── */
+function burstSlide(){
+ slide('burst','Drill-down · AxLEN / AxSIZE / AxBURST','Burst 계산기','값을 바꾸면 beat별 주소와 유효 byte lane이 계산됩니다 (A4.1.6 equations). AW와 AR에 동일하게 적용됩니다.',`
+ <div class="row" style="gap:16px;align-items:flex-end">
+ <label>DATA_WIDTH<select data-f="dw"><option>32</option><option selected>64</option><option>128</option></select></label>
+ <label>AxADDR (hex)<input data-f="a" value="1004" size="10" spellcheck="false"></label>
+ <label>AxSIZE<select data-f="s"></select></label>
+ <label>AxBURST<select data-f="b"><option value="0">00 FIXED</option><option value="1">01 INCR</option><option value="2" selected>10 WRAP</option></select></label>
+ <label>Length (beats)<input data-f="l" type="number" min="1" max="256" value="4" style="width:90px"></label>
+ <button data-e="inc">INCR 예</button><button data-e="wrap">WRAP 예</button><button data-e="un">Unaligned 예</button><button data-e="4k">4KB 위반 예</button><button data-back>← AW로</button></div>
+ <div data-m style="margin:12px 0"></div><div class="panel" data-t style="flex:1;padding:6px 12px"></div>`,el=>{
+  const F=k=>$(`[data-f=${k}]`,el);
+  const sizes=()=>{const db=F('dw').value/8,cur=+F('s').value||0;F('s').innerHTML=[0,1,2,3,4,5,6,7].filter(i=>(1<<i)<=db).map(i=>`<option value="${i}">${i.toString(2).padStart(3,'0')} (${1<<i}B)</option>`).join('');F('s').value=Math.min(cur,Math.log2(db))};
+  const hx=n=>'0x'+n.toString(16).toUpperCase().padStart(4,'0');
+  const calc=()=>{const db=F('dw').value/8,as=F('a').value.trim().replace(/^0x/i,''),A=parseInt(as,16),sz=1<<+F('s').value,bt=+F('b').value,L=+F('l').value,err=[];
+   if(!/^[0-9a-f]{1,10}$/i.test(as)) err.push('AxADDR에 16진수(최대 10자리)를 입력하세요.');
+   if(!Number.isInteger(L)||L<1||L>256) err.push('Length는 1~256입니다.');
+   else{if(bt===0&&L>16)err.push('FIXED burst는 최대 16 beat입니다.');
+    if(bt===2){if(![2,4,8,16].includes(L))err.push('WRAP burst의 Length는 2, 4, 8, 16만 가능합니다.');if(A%sz)err.push('WRAP burst의 start address는 Size에 align되어야 합니다.')}}
+   const al=Math.floor(A/sz)*sz,ct=sz*L,wb=Math.floor(A/ct)*ct;
+   if(!err.length&&bt===1&&Math.floor(al/4096)!==Math.floor((al+ct-1)/4096)) err.push(`4KB boundary를 넘습니다 (${hx(al)} ~ ${hx(al+ct-1)}).`);
+   if(err.length){$('[data-m]',el).innerHTML=`<div class="msg bad"><b>Illegal</b> · ${err.join(' ')}</div>`;$('[data-t]',el).innerHTML='';return}
+   $('[data-m]',el).innerHTML=`<div class="msg ok"><b>Legal</b> · AxLEN = <code>${L-1}</code> · Aligned_Addr = <code>${hx(al)}</code> · Container = ${ct} byte${bt===2?` · Wrap_Boundary = <code>${hx(wb)}</code> ~ <code>${hx(wb+ct-1)}</code>`:''}</div>`;
+   let rows='';for(let n=0;n<L;n++){let ad=A;if(bt&&n){ad=al+n*sz;if(bt===2&&ad>=wb+ct)ad-=ct}
+    const base=Math.floor(ad/db)*db,lo=ad-base,hi=(bt===0||n===0)?al+sz-1-Math.floor(A/db)*db:lo+sz-1;
+    let lanes='';for(let j=db-1;j>=0;j--)lanes+=`<span class="lane${j>=lo&&j<=hi?' on':''}">${j}</span>`;
+    const wr=bt===2&&n&&ad===wb?' <span class="tag">wrap</span>':'';
+    rows+=`<tr><td>${n+1}</td><td class="mono">${hx(ad)}${wr}</td><td style="white-space:nowrap">${lanes}</td><td class="mono" style="font-size:12px">[${8*hi+7}:${8*lo}]</td><td>${n===L-1?'<b>1</b>':'0'}</td></tr>`}
+   $('[data-t]',el).innerHTML=`<table><tr><th>Beat</th><th>Address</th><th>Byte lanes (MSB → LSB, 초록 = 유효)</th><th>DATA bits</th><th>xLAST</th></tr>${rows}</table>`};
+  const EX={inc:[64,'1000',3,1,4],wrap:[64,'1004',2,2,4],un:[32,'1001',2,1,4],'4k':[32,'0FF8',2,1,4]};
+  const load=k=>{const [dw,a,s,b,l]=EX[k];F('dw').value=dw;sizes();F('a').value=a;F('s').value=s;F('b').value=b;F('l').value=l;calc()};
+  F('dw').onchange=()=>{sizes();calc()};['a','s','b','l'].forEach(k=>F(k).oninput=calc);
+  $$('[data-e]',el).forEach(b=>b.onclick=()=>load(b.dataset.e));$('[data-back]',el).onclick=()=>go('aw');load('wrap')});
+}
+/* ───────── WSTRB ───────── */
+function strbSlide(){
+ slide('strb','Drill-down · WSTRB','WSTRB와 byte lane (32-bit bus)','strobe를 클릭해 켜고 끄세요. 해당 byte만 memory에 기록됩니다.',`
+ <div class="row"><button data-p="15">Full word</button><button data-p="3">Lower half</button><button data-p="12">Upper half</button><button data-p="14">Unaligned (addr+1)</button><button data-p="5">Sparse</button><button data-p="0">All zero</button><button data-back>← W로</button></div>
+ <div data-g style="display:grid;grid-template-columns:150px repeat(4,1fr);gap:10px;margin:28px 0;font-size:16px;text-align:center;align-items:center"></div>
+ <div class="msg ok" data-m></div><div class="note">Strobe가 LOW인 lane의 <code>WDATA</code>는 0으로 구동하는 것이 권장됩니다. <code>WVALID</code>가 LOW일 때 <code>WSTRB</code> 값은 무관합니다. Transaction container 밖의 strobe는 항상 LOW여야 합니다.</div>`,el=>{
+  let s=15;const D=['A1','B2','C3','D4'],O=['11','22','33','44'];
+  const cell=(t,on,i)=>`<div class="mono" ${i!=null?`data-b="${i}"`:''} style="padding:14px;border-radius:9px;border:2px solid ${on?'var(--w)':'var(--line)'};background:${on?'var(--ok-bg)':'var(--panel)'};${i!=null?'cursor:pointer':''}">${t}</div>`;
+  const draw=()=>{const L=[3,2,1,0];$('[data-g]',el).innerHTML='<div></div>'+L.map(i=>`<div>lane ${i}<br><small>[${8*i+7}:${8*i}]</small></div>`).join('')
+   +'<b>WDATA</b>'+L.map(i=>cell(D[3-i],s>>i&1)).join('')+'<b>WSTRB</b>'+L.map(i=>cell(s>>i&1,s>>i&1,i)).join('')
+   +'<b>Memory (이전)</b>'+L.map(i=>cell(O[3-i],0)).join('')+'<b>Memory (이후)</b>'+L.map(i=>cell(s>>i&1?D[3-i]:O[3-i],s>>i&1)).join('');
+   $('[data-m]',el).innerHTML=`<code>WSTRB = 4'b${s.toString(2).padStart(4,'0')}</code> · ${s?`${[0,1,2,3].filter(i=>s>>i&1).length} byte 기록`:'이 beat에서는 아무것도 기록하지 않음 (합법)'}`;
+   $$('[data-b]',el).forEach(c=>clickable(c,()=>{s^=1<<+c.dataset.b;draw()}))};
+  $$('[data-p]',el).forEach(b=>b.onclick=()=>{s=+b.dataset.p;draw()});$('[data-back]',el).onclick=()=>go('w');draw()});
+}
+/* ───────── Interleaving ───────── */
+function ilSlide(){
+ slide('il','Drill-down · RID ordering','Read data ordering과 Interleaving','Manager가 AR을 <b>A(ARID=0, 3 beat) → B(ARID=1, 2 beat)</b> 순서로 발행한 경우입니다. 시나리오를 클릭하세요.',`
+ <div class="row" data-tabs></div><div data-g style="display:flex;gap:10px;margin:40px 0;justify-content:center"></div><div data-m></div>
+ <div class="note">다른 ID의 data는 out-of-order 및 interleave가 가능하지만, 같은 ID의 data는 request 순서를 지켜야 합니다. Write data는 interleave할 수 없습니다.</div><div class="row" style="margin-top:14px"><button data-back>← R로</button></div>`,el=>{
+  const C=[['In-order',['0:A0','0:A1','0:A2*','1:B0','1:B1*'],1,'request 순서대로 응답합니다.'],
+   ['Out-of-order',['1:B0','1:B1*','0:A0','0:A1','0:A2*'],1,'ID가 다르므로 나중 요청 B가 먼저 완료될 수 있습니다.'],
+   ['Interleaved',['0:A0','1:B0','0:A1','1:B1*','0:A2*'],1,'ID가 다른 beat끼리 섞일 수 있습니다. <code>RLAST</code>는 각 transaction의 마지막 beat에 붙습니다.'],
+   ['같은 ID였다면?',['0:B0','0:B1*','0:A0','0:A1','0:A2*'],0,'A와 B가 모두 ARID=0이라면 B를 A보다 먼저 보내는 것은 <b>위반</b>입니다.']];
+  $('[data-tabs]',el).innerHTML=C.map(c=>`<button>${c[0]}</button>`).join('');const bs=$$('[data-tabs] button',el);
+  const f=i=>{const c=C[i];pick(bs,bs[i]);$('[data-g]',el).innerHTML=c[1].map(x=>{const [id,d0]=x.split(':'),last=d0.endsWith('*'),d=d0.replace('*',''),col=d[0]==='A'?'var(--r)':'var(--ar)';
+    return `<div class="mono" style="width:160px;padding:16px 8px;text-align:center;border:3px solid ${col};border-radius:10px;background:var(--panel);line-height:1.8">RID = ${id}<br><b style="font-size:22px">${d}</b><br>RLAST = ${last?1:0}</div>`}).join('');
+   $('[data-m]',el).innerHTML=`<div class="msg ${c[2]?'ok':'bad'}"><b>${c[2]?'Legal':'Illegal'}</b> · ${c[3]} <span class="tag">시간 순서: 왼쪽 → 오른쪽</span></div>`};
+  bs.forEach((b,i)=>b.onclick=()=>f(i));$('[data-back]',el).onclick=()=>go('r');f(0)});
+}
+
+/* ───────── 7. Multiple outstanding ───────── */
+const TX=[['A','var(--aw)'],['B','var(--b)'],['C','var(--ar)'],['D','var(--w)']];
+function simulate({wr,max,len,lat,ooo}){
+ const T=TX.map((_,i)=>({i,lat:ooo&&i===1?1:lat,req:null,beats:[],resp:null,end:null,ready:null})),req={},dat={},rsp={},cnt={};
+ let wi=0,rcur=null;
+ for(let c=1;c<200;c++){
+  const live=T.filter(t=>t.req!==null&&(t.end===null||t.end>=c)).length;
+  const nx=T.find(t=>t.req===null); if(nx&&live<max){nx.req=c;req[c]=nx}
+  cnt[c]=T.filter(t=>t.req!==null&&(t.end===null||t.end>=c)).length;
+  if(wr){
+   const t=T[wi]; if(t&&t.req!==null){dat[c]={t,n:t.beats.length};t.beats.push(c);if(t.beats.length===len){t.ready=c+t.lat;wi++}}
+   const q=T.filter(t=>t.ready!==null&&t.resp===null);
+   let b=null; if(ooo)b=q.filter(t=>t.ready<=c).sort((x,y)=>x.ready-y.ready)[0]; else{const h=T.find(t=>t.resp===null);if(h&&h.ready!==null&&h.ready<=c)b=h}
+   if(b){b.resp=c;b.end=c;rsp[c]=b}
+  }else{
+   if(!rcur){const q=T.filter(t=>t.req!==null&&t.end===null);
+    rcur=ooo?q.filter(t=>t.req+t.lat<=c).sort((x,y)=>(x.req+x.lat)-(y.req+y.lat))[0]:(q[0]&&q[0].req+q[0].lat<=c?q[0]:null)}
+   if(rcur){dat[c]={t:rcur,n:rcur.beats.length};rcur.beats.push(c);if(rcur.beats.length===len){rcur.end=c;rcur=null}}
+  }
+  if(T.every(t=>t.end!==null))return{T,req,dat,rsp,cnt,total:c};
+ }
+}
+function osWave(o,r,focus){
+ const N=r.total+1,x0=120,cw=Math.min(62,1060/N),W=1196;
+ const names=o.wr?['ACLK','AWVALID','AWADDR','WVALID','WDATA','WLAST','BVALID','BID','Outstanding']:['ACLK','ARVALID','ARADDR','RVALID','RDATA','RLAST','Outstanding'];
+ const RH=o.wr?33:39,y=i=>24+i*RH,H=y(names.length)+4;
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+ for(let c=1;c<=N;c++){const x=x0+(c-1)*cw;s+=`<line x1="${x}" x2="${x}" y1="18" y2="${H}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${x+cw/2}" y="13" text-anchor="middle" font-size="10" style="fill:var(--mut)">${c}</text>`}
+ names.forEach((n,i)=>s+=`<text x="2" y="${y(i)+18}" font-size="13" font-weight="700">${n}</text>`);
+ let k='';for(let c=0;c<N;c++){const x=x0+c*cw;k+=`M${x} ${y(0)+22}V${y(0)+4}H${x+cw/2}V${y(0)+22}H${x+cw}`}
+ s+=`<path d="${k}" fill="none" stroke="var(--mut)"/>`;
+ const sig=(row,fn)=>{let d='';for(let c=1;c<=N;c++){const x=x0+(c-1)*cw,yy=y(row)+(fn(c)?4:23);d+=(c>1?'V':`M${x} `)+yy+`H${x+cw}`}s+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.8"/>`};
+ const bus=(row,fn)=>{for(let c=1;c<=N;c++){const v=fn(c);if(!v)continue;const x=x0+(c-1)*cw,[t,l]=v,col=TX[t.i][1];
+  s+=`<g data-tx="${t.i}" style="cursor:pointer;opacity:${focus===null||focus===t.i?1:.18}"><rect x="${x+1}" y="${y(row)+2}" width="${cw-2}" height="23" rx="4" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="1.5"/><text x="${x+cw/2}" y="${y(row)+18}" text-anchor="middle" font-size="${cw<26?10:12.5}">${l}</text></g>`}};
+ sig(1,c=>r.req[c]);bus(2,c=>r.req[c]&&[r.req[c],TX[r.req[c].i][0]]);
+ sig(3,c=>r.dat[c]);bus(4,c=>r.dat[c]&&[r.dat[c].t,TX[r.dat[c].t.i][0]+r.dat[c].n]);
+ sig(5,c=>r.dat[c]&&r.dat[c].n===o.len-1);
+ if(o.wr){sig(6,c=>r.rsp[c]);bus(7,c=>r.rsp[c]&&[r.rsp[c],TX[r.rsp[c].i][0]])}
+ const last=names.length-1;for(let c=1;c<=N;c++){const v=r.cnt[c]||0,x=x0+(c-1)*cw;s+=`<rect x="${x+1}" y="${y(last)+2}" width="${cw-2}" height="23" rx="3" fill="var(--acc)" fill-opacity="${v*.16}"/><text x="${x+cw/2}" y="${y(last)+18}" text-anchor="middle" font-size="12" font-weight="700">${v}</text>`}
+ return s+'</svg>'}
+slide('os','7. Transaction 동작','Multiple outstanding transaction','<b>Outstanding</b>: <code>AxVALID</code>를 assert한 cycle부터 <b>마지막 response를 Manager가 받는 cycle까지</b>의 상태. AXI는 앞 transaction의 완료를 기다리지 않고 다음 request를 보낼 수 있습니다.',`
+ <div class="row" style="gap:14px;align-items:flex-end">
+ <label>방향<select data-f="wr"><option value="0">Read</option><option value="1">Write</option></select></label>
+ <label>최대 outstanding<select data-f="max"><option>1</option><option>2</option><option selected>4</option></select></label>
+ <label>Burst length<select data-f="len"><option>1</option><option>2</option><option selected>4</option></select></label>
+ <label>Subordinate latency<select data-f="lat"><option>2</option><option selected>6</option><option>10</option></select></label>
+ <label>응답 순서 (ID)<select data-f="ooo"><option value="0">In-order (같은 ID)</option><option value="1">Out-of-order (다른 ID, B가 빠름)</option></select></label>
+ <button data-one>Outstanding 1</button><button data-multi>Outstanding 4</button><button data-dv>DV 체크포인트</button></div>
+ <div class="msg ok" data-m style="margin:8px 0"></div><div data-w></div>
+ <div class="panel" data-p style="flex:1;margin-top:8px;padding:8px 14px;font-size:13.5px"></div>`,el=>{
+ const F=k=>$(`[data-f=${k}]`,el);let focus=null,o,r;
+ const base='<ul><li><b>이점</b>: 여러 transaction의 latency가 겹쳐 처리(pipelining)되어 throughput이 높아집니다.</li><li><b>순서</b>: 같은 ID는 request 순서대로, 다른 ID는 out-of-order 완료가 가능합니다. Write data는 항상 request 순서입니다.</li><li><b>개수</b>: 지원 개수는 component 설계에 따르며, 더 받을 수 없으면 <code>AxREADY</code>를 내려 back-pressure를 겁니다.</li></ul><span class="tag">예시: transaction A, B, C, D · 모든 READY=HIGH인 단순화 모델 · 색 상자를 클릭하면 해당 transaction만 강조</span>';
+ const draw=()=>{$('[data-w]',el).innerHTML=osWave(o,r,focus)};
+ const run=()=>{o={wr:+F('wr').value,max:+F('max').value,len:+F('len').value,lat:+F('lat').value,ooo:+F('ooo').value};r=simulate(o);focus=null;draw();
+  const one=simulate({...o,max:1}).total,order=[...r.T].sort((a,b)=>a.end-b.end).map(t=>TX[t.i][0]).join(' → ');
+  $('[data-m]',el).innerHTML=`전체 <b>${r.total} cycle</b> (outstanding 1일 때 ${one} cycle${one>r.total?`, ${one-r.total} cycle 단축`:''}) · 완료 순서 <b>${order}</b>`;$('[data-p]',el).innerHTML=base};
+ Object.keys({wr:1,max:1,len:1,lat:1,ooo:1}).forEach(k=>F(k).onchange=run);
+ $('[data-one]',el).onclick=()=>{F('max').value=1;run()};$('[data-multi]',el).onclick=()=>{F('max').value=4;run()};
+ $('[data-dv]',el).onclick=()=>$('[data-p]',el).innerHTML='<b>DV 체크포인트</b> · ID별 queue로 request / response matching · DUT의 최대 outstanding 개수 도달과 초과 시 back-pressure를 coverage로 확인 · response latency를 randomize하여 out-of-order 유발 · reset 시 outstanding 정보 flush · test 종료 시 queue가 비었는지 <code>check_phase</code>에서 확인';
+ $('[data-w]',el).addEventListener('click',e=>{const g=e.target.closest('[data-tx]');if(!g)return;const i=+g.dataset.tx;focus=focus===i?null:i;draw();const t=r.T[i];
+  $('[data-p]',el).innerHTML=focus===null?base:`<b style="color:${TX[i][1]}">Transaction ${TX[i][0]}</b> · request: cycle ${t.req} · data: cycle ${t.beats[0]}~${t.beats.at(-1)}${o.wr?` · response: cycle ${t.resp}`:''} · <b>outstanding 구간: cycle ${t.req} ~ ${t.end}</b> (${t.end-t.req+1} cycle)`});
+ run()});
+
+/* ───────── 7. 4KB boundary ───────── */
+const K4={
+ why:'<h3>왜 넘으면 안 되는가</h3><ul><li>한 transaction이 <b>두 Subordinate의 경계</b>를 넘는 것을 막음</li><li>Subordinate가 지원해야 하는 address increment 범위를 제한</li><li>한 transaction의 최대 크기도 4KB</li></ul>',
+ rule:'<h3>Burst type별 영향</h3><ul><li><b>INCR</b>: 주의 대상. <code>Aligned_Addr + Size × Length − 1</code>이 같은 4KB page에 있어야 함</li><li><b>WRAP</b>: 정렬된 container 안에서 돌기 때문에 합법 조합이면 넘지 않음</li><li><b>FIXED</b>: 주소가 고정</li></ul><p style="margin-top:6px">넘어야 하는 data는 <b>Manager가 두 transaction으로 나눠</b> 발행합니다.</p>',
+ dv:`<h3>UVM sequence item의 constraint / coverage</h3><div style="display:flex;gap:12px"><pre style="flex:1">constraint c_4kb {\n  burst == INCR ->\n    ((addr[11:0] >> size) << size)\n    + ((len + 1) << size) <= 4096;\n}</pre><pre style="flex:1">// coverage: 경계에 딱 붙는 burst\ncp_end : coverpoint\n  (((addr[11:0] >> size) << size)\n   + ((len + 1) << size)) {\n  bins touch = {4096};\n  bins below = {[1:4095]};\n}</pre></div><p style="margin-top:6px">위반 검출용 SVA는 AW / AR 슬라이드의 <code>AxADDR</code> 상세에 있습니다.</p>`};
+slide('4kb','7. Transaction 동작','4KB address boundary','<b>transaction은 4KB(0x1000) address boundary를 넘을 수 없습니다.</b> 시작 주소와 길이를 움직여 보세요 (INCR burst).',`
+ <div class="row" style="gap:18px;align-items:flex-end">
+ <label>AxADDR: <b class="mono" data-av></b><input type="range" data-f="a" min="3968" max="4092" step="4" value="4064" style="width:330px"></label>
+ <label>Length: <b data-lv></b><input type="range" data-f="l" min="1" max="16" value="16" style="width:240px"></label>
+ <label>Size<select data-f="s"><option value="4">4 byte</option><option value="8" selected>8 byte</option><option value="16">16 byte</option></select></label>
+ <button data-split>2개로 분할</button></div>
+ <div data-g style="margin:10px 0 4px"></div><div data-m></div>
+ <div class="body" style="margin-top:10px"><div class="col" style="width:190px"><button data-k="why">왜 필요한가</button><button data-k="rule">Burst type별 영향</button><button data-k="dv">검증 코드</button><button data-calc>Burst 계산기 →</button></div><div class="panel" data-p style="flex:1"></div></div>`,el=>{
+ const F=k=>$(`[data-f=${k}]`,el);let split=false;
+ const hx=n=>'0x'+n.toString(16).toUpperCase().padStart(4,'0');
+ const draw=()=>{const sz=+F('s').value,L=+F('l').value,A=+F('a').value,al=Math.floor(A/sz)*sz,end=al+sz*L-1,cross=end>=4096,n1=(4096-al)/sz;
+  if(!cross)split=false;$('[data-av]',el).textContent=hx(A);$('[data-lv]',el).textContent=`${L} beat (AxLEN=${L-1})`;$('[data-split]',el).disabled=!cross;$('[data-split]',el).style.opacity=cross?1:.4;$('[data-split]',el).textContent=split?'원래대로':'2개로 분할';
+  const X=a=>20+(a-3968)*3,B=X(4096);
+  let g=`<svg viewBox="0 0 1196 170" width="1196" height="170"><rect x="20" y="28" width="${B-20}" height="100" fill="var(--aw)" fill-opacity=".09"/><rect x="${B}" y="28" width="${1176-B}" height="100" fill="var(--ar)" fill-opacity=".09"/>
+  <text x="${B-12}" y="20" text-anchor="end" font-size="13">4KB page 0 (… 0x0FFF) · 예: Subordinate 1</text><text x="${B+12}" y="20" font-size="13">4KB page 1 (0x1000 …) · 예: Subordinate 2</text>`;
+  for(let a=3968;a<=4352;a+=32)g+=`<line x1="${X(a)}" x2="${X(a)}" y1="128" y2="135" stroke="var(--mut)"/><text x="${X(a)}" y="150" text-anchor="middle" font-size="11" style="fill:var(--mut)">${hx(a)}</text>`;
+  for(let n=0;n<L;n++){const lo=n?al+n*sz:A,hi=al+(n+1)*sz,over=hi>4096,second=split&&n>=n1,col=split?(second?'var(--ar)':'var(--aw)'):over?'var(--bad)':cross?'var(--b)':'var(--ok)',yy=second?88:52;
+   g+=`<rect x="${X(lo)+1}" y="${yy}" width="${Math.max(2,(hi-lo)*3-2)}" height="30" rx="3" fill="${col}" fill-opacity=".75"><title>beat ${n+1}: ${hx(lo)}</title></rect>`+(sz>=8?`<text x="${(X(lo)+X(hi))/2}" y="${yy+20}" text-anchor="middle" font-size="11" style="fill:#fff">${split&&second?n-n1+1:n+1}</text>`:'')}
+  g+=`<line x1="${B}" x2="${B}" y1="24" y2="138" stroke="var(--bad)" stroke-width="3" stroke-dasharray="7 4"/><text x="${B}" y="166" text-anchor="middle" font-size="13" font-weight="700" style="fill:var(--bad)">4KB boundary</text></svg>`;
+  $('[data-g]',el).innerHTML=g;
+  const txt=split?`<b>Legal · 2개의 transaction</b> · ① AxADDR=<code>${hx(A)}</code>, AxLEN=<code>${n1-1}</code> (${n1} beat) ② AxADDR=<code>0x1000</code>, AxLEN=<code>${L-n1-1}</code> (${L-n1} beat) · Write라면 각 transaction마다 <code>WLAST</code>와 B response가 있습니다.`
+   :cross?`<b>Illegal</b> · 마지막 byte <code>${hx(end)}</code>가 page 0을 벗어납니다. boundary까지는 ${n1} beat입니다.`:`<b>Legal</b> · 접근 범위 <code>${hx(A)}</code> ~ <code>${hx(end)}</code>${end===4095?' (경계에 딱 맞음)':''}`;
+  $('[data-m]',el).innerHTML=`<div class="msg ${cross&&!split?'bad':'ok'}">${txt}</div>`};
+ ['a','l','s'].forEach(k=>F(k).oninput=()=>{split=false;draw()});$('[data-split]',el).onclick=()=>{split=!split;draw()};
+ const ks=$$('[data-k]',el);const f=k=>{pick(ks,ks.find(b=>b.dataset.k===k));$('[data-p]',el).innerHTML=K4[k]};ks.forEach(b=>b.onclick=()=>f(b.dataset.k));
+ $('[data-calc]',el).onclick=()=>go('burst');f('why');draw()});
+
+/* ───────── 7. Transaction dependencies (Figure A3.5 / A3.6) ───────── */
+const FIG={
+ w:{name:'Figure A3.5: Write transaction handshake dependencies',
+  pos:{AWVALID:[100,60],AWREADY:[360,60],WVALID:[100,300],WREADY:[360,300],BVALID:[580,180],BREADY:[720,330]},
+  may:[['AWVALID','AWREADY'],['WVALID','AWREADY'],['AWVALID','WREADY'],['WVALID','WREADY'],['BVALID','BREADY']],
+  must:[['AWVALID','BVALID'],['AWREADY','BVALID'],['WVALID','BVALID'],['WREADY','BVALID']],
+  rules:[
+   ['MUST NOT','Manager는 READY를 기다리지 않는다','Manager는 <code>AWREADY</code> / <code>WREADY</code>를 기다렸다가 <code>AWVALID</code> / <code>WVALID</code>를 올리면 <b>안 됩니다</b>. 모든 write data beat에 적용됩니다. 그림에 READY → VALID(AW, W) 화살표가 없는 이유입니다.',[],['AWVALID','WVALID']],
+   ['MAY','AWREADY의 시점','Subordinate는 <code>AWVALID</code> 또는 <code>WVALID</code>(또는 둘 다)를 기다린 뒤 <code>AWREADY</code>를 올려도 되고, 먼저 올려도 됩니다.',['AWVALID>AWREADY','WVALID>AWREADY']],
+   ['MAY','WREADY의 시점','Subordinate는 <code>AWVALID</code> 또는 <code>WVALID</code>(또는 둘 다)를 기다린 뒤 <code>WREADY</code>를 올려도 되고, 먼저 올려도 됩니다.',['AWVALID>WREADY','WVALID>WREADY']],
+   ['MUST','BVALID는 AW와 W 이후','Subordinate는 <code>AWVALID</code>, <code>AWREADY</code>, <code>WVALID</code>, <code>WREADY</code>가 모두 assert된 <b>뒤에</b> <code>BVALID</code>를 올려야 합니다. <code>WLAST</code>도 기다려야 합니다. <code>BRESP</code>는 마지막 data transfer 이후에만 보낼 수 있기 때문입니다.',['AWVALID>BVALID','AWREADY>BVALID','WVALID>BVALID','WREADY>BVALID']],
+   ['MUST NOT','BVALID는 BREADY를 기다리지 않는다','Subordinate는 <code>BREADY</code>를 기다렸다가 <code>BVALID</code>를 올리면 <b>안 됩니다</b>.',[],['BVALID']],
+   ['MAY','BREADY의 시점','Manager는 <code>BVALID</code>를 기다린 뒤 <code>BREADY</code>를 올려도 되고, 먼저 올려도 됩니다.',['BVALID>BREADY']]]},
+ r:{name:'Figure A3.6: Read transaction handshake dependencies',
+  pos:{ARVALID:[100,80],ARREADY:[340,290],RVALID:[550,150],RREADY:[720,300]},
+  may:[['ARVALID','ARREADY'],['RVALID','RREADY']],must:[['ARVALID','RVALID'],['ARREADY','RVALID']],
+  rules:[
+   ['MUST NOT','ARVALID는 ARREADY를 기다리지 않는다','Manager는 <code>ARREADY</code>를 기다렸다가 <code>ARVALID</code>를 올리면 <b>안 됩니다</b>.',[],['ARVALID']],
+   ['MAY','ARREADY의 시점','Subordinate는 <code>ARVALID</code>를 기다린 뒤 <code>ARREADY</code>를 올려도 되고, 먼저 올려도 됩니다.',['ARVALID>ARREADY']],
+   ['MUST','RVALID는 AR handshake 이후','Subordinate는 <code>ARVALID</code>와 <code>ARREADY</code>가 모두 assert된 <b>뒤에</b> <code>RVALID</code>를 올려야 합니다.',['ARVALID>RVALID','ARREADY>RVALID']],
+   ['MUST NOT','RVALID는 RREADY를 기다리지 않는다','Subordinate는 <code>RREADY</code>를 기다렸다가 <code>RVALID</code>를 올리면 <b>안 됩니다</b>.',[],['RVALID']],
+   ['MAY','RREADY의 시점','Manager는 <code>RVALID</code>를 기다린 뒤 <code>RREADY</code>를 올려도 되고, 먼저 올려도 됩니다.',['RVALID>RREADY']]]}};
+slide('td','7. Transaction 동작','Transaction dependencies (A3.5)','화살표 <b>머리 1개</b>: 시작 signal보다 먼저 또는 나중에 assert 가능. <b>머리 2개</b>: 시작 signal이 assert된 <b>뒤에만</b> assert 가능. 규칙을 클릭하면 해당 화살표가 강조됩니다.',`
+ <div class="row"><button data-m="w">Write (Figure A3.5)</button><button data-m="r">Read (Figure A3.6)</button><button data-all>전체 화살표</button><button data-wf class="sel">W가 AW보다 먼저? →</button></div>
+ <div class="body" style="margin-top:10px"><div style="width:800px"><div data-g></div><div class="src" data-c style="text-align:center;font-size:13px"></div></div>
+ <div class="col" style="flex:1"><div data-rl style="display:flex;flex-direction:column;gap:5px"></div><div class="panel" data-p style="flex:1;font-size:13.5px"></div></div></div>`,el=>{
+ const ms=$$('[data-m]',el);let m='w',sel=null;
+ const draw=()=>{const D=FIG[m],R=sel===null?null:D.rules[sel];pick(ms,ms.find(b=>b.dataset.m===m));
+  const line=([a,b],n)=>{const [x1,y1]=D.pos[a],[x2,y2]=D.pos[b],dx=x2-x1,dy=y2-y1,k=Math.min(dx?64/Math.abs(dx):9,dy?25/Math.abs(dy):9),
+    sx=x1+dx*k,sy=y1+dy*k,ex=x2-dx*k,ey=y2-dy*k,an=Math.atan2(ey-sy,ex-sx),c=n===2?'var(--bad)':'var(--acc)',on=!R||R[3].includes(a+'>'+b);
+   const head=o=>{const hx=ex-o*Math.cos(an),hy=ey-o*Math.sin(an);return `<path d="M${hx} ${hy}L${hx-14*Math.cos(an-.45)} ${hy-14*Math.sin(an-.45)}L${hx-14*Math.cos(an+.45)} ${hy-14*Math.sin(an+.45)}Z" fill="${c}"/>`};
+   return `<g data-e="${a}>${b}" data-heads="${n}" style="opacity:${on?1:.12}"><line x1="${sx}" y1="${sy}" x2="${ex-8*Math.cos(an)}" y2="${ey-8*Math.sin(an)}" stroke="${c}" stroke-width="${R&&on?4:2.5}"/>${head(0)}${n===2?head(14):''}</g>`};
+  const hot=R?[...(R[4]||[]),...R[3].flatMap(x=>x.split('>'))]:Object.keys(D.pos);
+  $('[data-g]',el).innerHTML=`<svg viewBox="0 0 800 370" width="800" height="370">${D.may.map(e=>line(e,1)).join('')}${D.must.map(e=>line(e,2)).join('')}
+  ${Object.entries(D.pos).map(([n,[x,y]])=>`<g style="opacity:${hot.includes(n)?1:.35}"><rect x="${x-60}" y="${y-22}" width="120" height="44" rx="8" fill="${R&&(R[4]||[]).includes(n)?'var(--bad-bg)':'var(--panel)'}" stroke="var(--mut)" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700">${n}</text></g>`).join('')}
+  ${m==='w'?'<text x="580" y="220" text-anchor="middle" font-size="12.5" style="fill:var(--bad)">+ WLAST도 기다려야 함</text>':''}</svg>`;
+  $('[data-c]',el).textContent=D.name+' (규격의 규칙을 바탕으로 다시 그림)';
+  $('[data-rl]',el).innerHTML=D.rules.map((r,i)=>`<button data-r="${i}" class="${i===sel?'sel':''}" style="text-align:left;padding:5px 10px;font-size:13.5px"><span class="mono" style="font-size:11px">${r[0]}</span> · ${r[1]}</button>`).join('');
+  $('[data-p]',el).innerHTML=R?R[2]:'규칙을 선택하세요. 의존성을 어기면 Manager와 Subordinate가 서로를 기다리는 <b>deadlock</b>이 생길 수 있습니다.';
+  $$('[data-r]',el).forEach(b=>b.onclick=()=>{sel=+b.dataset.r;draw()})};
+ ms.forEach(b=>b.onclick=()=>{m=b.dataset.m;sel=null;draw()});$('[data-all]',el).onclick=()=>{sel=null;draw()};$('[data-wf]',el).onclick=()=>go('wf');draw()});
+
+/* ───────── 7. W before AW ───────── */
+function simAW({aw,w,sub,mgr}){const N=16,len=4,rows=[];let awHs=null,wlHs=null,bHs=null,beat=0,seenAwr=null;
+ for(let c=1;c<=N;c++){
+  const awv=c>=aw&&awHs===null,
+   awr=sub==='awAfterW'?c>w&&(rows.some(x=>x.wv))&&awHs===null:sub==='always'?true:awHs===null;
+  if(awr&&seenAwr===null)seenAwr=c;
+  const wv=beat<len&&c>=w&&(mgr==='ok'||(seenAwr!==null&&c>seenAwr)),
+   wr=sub==='wAfterAw'?rows.some(x=>x.awv)&&beat<len:true,
+   bv=bHs===null&&awHs!==null&&wlHs!==null;
+  const row={c,awv,awr,wv,wr,d:wv?beat:null,wl:wv&&beat===len-1,bv,br:true};rows.push(row);
+  if(awv&&awr)awHs=c; if(wv&&wr){if(beat===len-1)wlHs=c;beat++} if(bv)bHs=c;
+ }
+ return{rows,awHs,wlHs,bHs,wFirst:rows.find(x=>x.wv&&x.wr)?.c??null}}
+function awWave(r){const N=r.rows.length,x0=100,cw=52,W=x0+N*cw+6;
+ const names=['ACLK','AWVALID','AWREADY','WVALID','WREADY','WDATA','WLAST','BVALID','BREADY'],y=i=>18+i*30;
+ let s=`<svg viewBox="0 0 ${W} 290" width="${W}" height="250">`;
+ r.rows.forEach((q,i)=>{const x=x0+i*cw;[[q.awv&&q.awr,1,2],[q.wv&&q.wr,3,6],[q.bv&&q.br,7,8]].forEach(([h,a,b])=>{if(h)s+=`<rect data-hs="${a}" x="${x}" y="${y(a)}" width="${cw}" height="${y(b)-y(a)+28}" fill="var(--ok)" fill-opacity=".16"/>`});
+  s+=`<line x1="${x}" x2="${x}" y1="14" y2="288" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${x+cw/2}" y="11" text-anchor="middle" font-size="10" style="fill:var(--mut)">${q.c}</text>`});
+ names.forEach((n,i)=>s+=`<text x="2" y="${y(i)+19}" font-size="13" font-weight="700">${n}</text>`);
+ let k='';for(let i=0;i<N;i++){const x=x0+i*cw;k+=`M${x} ${y(0)+23}V${y(0)+6}H${x+cw/2}V${y(0)+23}H${x+cw}`}
+ s+=`<path d="${k}" fill="none" stroke="var(--mut)"/>`;
+ [['awv',1,'aw'],['awr',2,'aw'],['wv',3,'w'],['wr',4,'w'],['wl',6,'w'],['bv',7,'b'],['br',8,'b']].forEach(([key,row,col])=>{let d='';r.rows.forEach((q,i)=>{const x=x0+i*cw,yy=y(row)+(q[key]?6:23);d+=(i?'V':`M${x} `)+yy+`H${x+cw}`});s+=`<path d="${d}" fill="none" stroke="var(--${col})" stroke-width="2.2"/>`});
+ r.rows.forEach((q,i)=>{if(q.d===null)return;const x=x0+i*cw;s+=`<rect x="${x+1}" y="${y(5)+4}" width="${cw-2}" height="21" rx="4" fill="var(--card)" stroke="var(--w)"/><text x="${x+cw/2}" y="${y(5)+19}" text-anchor="middle" font-size="12">D${q.d}</text>`});
+ return s+'</svg>'}
+const AWP=[['AW 먼저',{aw:1,w:3,sub:'always',mgr:'ok'}],['동시에',{aw:2,w:2,sub:'always',mgr:'ok'}],['W 먼저',{aw:3,w:1,sub:'always',mgr:'ok'}],['W 전체가 AW보다 먼저',{aw:8,w:1,sub:'always',mgr:'ok'}],['Sub가 AWVALID 대기',{aw:5,w:1,sub:'wAfterAw',mgr:'ok'}],['Deadlock',{aw:1,w:2,sub:'awAfterW',mgr:'bad'}]];
+const WFI={why:'<b>왜 가능한가</b> · AW와 W는 독립 channel이라 규격이 둘 사이의 순서를 정하지 않습니다. 예를 들어 AW 경로에 <b>register slice</b>가 더 많으면 W가 먼저 도착하고, 같은 cycle에 올 수도 있습니다.',
+ rule:'<b>지켜야 할 것</b><ul style="columns:2;column-gap:36px"><li><code>BVALID</code>는 AW handshake와 <code>WLAST</code> transfer가 모두 끝난 뒤</li><li>Write data는 <b>request를 발행하는 순서대로</b> (<code>WID</code>가 없으므로 순서로 짝을 맞춤)</li><li>Interconnect는 목적지를 알기 위해 request와 write data를 <b>다시 정렬</b>해야 함</li><li>Manager는 request를 발행했다면 다른 transaction에 의존하지 않고 모든 write data를 보낼 수 있어야 함</li></ul>'};
+slide('wf','7. Transaction 동작','W channel이 AW보다 먼저 발생할 수 있다','AW와 W 사이에는 순서 규칙이 없습니다. 시나리오를 고르거나 시작 cycle을 바꿔 보세요. 초록 배경 = handshake (4-beat write).',`
+ <div class="row" data-tabs style="gap:6px">${AWP.map((x,i)=>`<button data-s="${i}">${x[0]}</button>`).join('')}</div>
+ <div class="row" style="gap:12px;margin-top:6px;align-items:flex-end">
+ <label>AWVALID 시작<select data-f="aw">${[1,2,3,4,5,6,7,8].map(n=>`<option>${n}</option>`).join('')}</select></label>
+ <label>WVALID 시작<select data-f="w">${[1,2,3,4,5,6,7,8].map(n=>`<option>${n}</option>`).join('')}</select></label>
+ <label>Subordinate의 READY<select data-f="sub"><option value="always">항상 HIGH</option><option value="wAfterAw">AWVALID를 본 뒤 WREADY (허용)</option><option value="awAfterW">WVALID를 본 뒤 AWREADY (허용)</option></select></label>
+ <label>Manager의 WVALID<select data-f="mgr"><option value="ok">AWREADY와 무관 (정상)</option><option value="bad">AWREADY를 본 뒤 (위반)</option></select></label></div>
+ <div data-w style="margin:6px auto 4px"></div><div data-m></div>
+ <div class="row" style="margin:6px 0"><button data-k="why">왜 가능한가</button><button data-k="rule">지켜야 할 규칙</button><button data-dvgo class="sel">검증 코드 (Monitor / Driver / SVA) →</button><button data-td>← Figure A3.5</button></div>
+ <div class="panel" data-p style="flex:1;padding:8px 14px;font-size:13.5px"></div>`,el=>{
+ const F=k=>$(`[data-f=${k}]`,el),ts=$$('[data-s]',el),ks=$$('[data-k]',el);
+ const run=()=>{const o={aw:+F('aw').value,w:+F('w').value,sub:F('sub').value,mgr:F('mgr').value},r=simAW(o);$('[data-w]',el).innerHTML=awWave(r);
+  let cls='ok',t;
+  if(r.bHs===null){cls='bad';t='<b>Deadlock</b> · Subordinate는 <code>WVALID</code>를 기다리고(허용), Manager는 <code>AWREADY</code>를 기다립니다(<b>위반</b>). 어느 쪽도 진행하지 못합니다.'}
+  else{const ord=r.wlHs<r.awHs?'W burst 전체가 AW보다 먼저 전달':r.wFirst<r.awHs?'첫 W transfer가 AW보다 먼저':r.wFirst===r.awHs?'AW와 첫 W transfer가 같은 cycle':'AW transfer가 W보다 먼저';
+   if(o.mgr==='bad')cls='bad';
+   t=`<b>${o.mgr==='bad'?'위반 (이번 조합은 진행되지만 불법)':'Legal'}</b> · ${ord} · AW handshake: cycle <b>${r.awHs}</b>, WLAST handshake: cycle <b>${r.wlHs}</b> → <code>BVALID</code>: cycle <b>${r.bHs}</b>`}
+  $('[data-m]',el).innerHTML=`<div class="msg ${cls}">${t}</div>`};
+ const load=i=>{pick(ts,ts[i]);Object.entries(AWP[i][1]).forEach(([k,v])=>F(k).value=v);run()};
+ ts.forEach((b,i)=>b.onclick=()=>load(i));['aw','w','sub','mgr'].forEach(k=>F(k).onchange=()=>{pick(ts,null);run()});
+ const f=k=>{pick(ks,ks.find(b=>b.dataset.k===k));$('[data-p]',el).innerHTML=WFI[k]};ks.forEach(b=>b.onclick=()=>f(b.dataset.k));
+ $('[data-td]',el).onclick=()=>go('td');$('[data-dvgo]',el).onclick=()=>go('wfdv');load(2);f('why')});
+
+slide('wfdv','Drill-down · AW / W ordering','AW / W 순서를 고려한 검증 코드','Monitor는 도착 순서에 의존하지 않아야 하고, Driver는 두 channel의 선후를 randomize해야 합니다. 설명용 예시 코드입니다.',`
+<div class="body"><div class="panel" style="flex:1.15"><pre>// UVM monitor: AW와 W의 도착 순서와 무관하게 결합\naxi_item aw_q[$], w_q[$], w_cur;\nfunction void on_w_hs(bit [DW-1:0] data, bit last);\n  if (w_cur == null) w_cur = axi_item::type_id::create("w");\n  w_cur.data.push_back(data);\n  if (last) begin w_q.push_back(w_cur); w_cur = null; match(); end\nendfunction\nfunction void on_aw_hs(axi_item tr);\n  aw_q.push_back(tr); match();\nendfunction\nfunction void match();\n  while (aw_q.size() && w_q.size()) begin\n    axi_item a = aw_q.pop_front(), d = w_q.pop_front();\n    if (d.data.size() != a.len + 1) \`uvm_error("AXI", "WLAST mismatch")\n    a.data = d.data;  ap.write(a);\n  end\nendfunction</pre></div><div class="panel" style="flex:1"><pre>// Driver: AW와 W를 병렬로, 지연을 각각 randomize\nfork\n  begin repeat (tr.aw_dly) @(vif.m_cb); drive_aw(tr); end\n  begin repeat (tr.w_dly)  @(vif.m_cb); drive_w(tr);  end\njoin\n\n// SVA: 완료된 AW / WLAST보다 많은 B 응답 금지 (ID 무관 필요조건)\n// aw_cnt, wl_cnt, b_cnt는 각 handshake에서 nonblocking으로 증가\na_b_dep: assert property (@(posedge ACLK) disable iff (!ARESETn)\n  BVALID |-> (aw_cnt > b_cnt) && (wl_cnt > b_cnt));</pre><div class="note">Coverage: aw_dly와 w_dly의 선후 (AW 먼저 / 동시 / W 먼저 / WLAST 이후 AW)</div></div></div>
+<div class="row" style="margin-top:10px"><button data-back>← W before AW로</button></div>`,el=>$('[data-back]',el).onclick=()=>go('wf'));
+
+/* ───────── 정리 ───────── */
+slide('sum','정리','Summary & Quick check','질문 카드를 클릭하면 답이 열립니다.',`
+<div class="cards" style="grid-template-columns:repeat(2,1fr);gap:9px">${[
+ ['AXI의 5 Channel은?','AW, W, B (write) / AR, R (read). 각자 독립적인 VALID/READY를 가진 단방향 Channel입니다.'],
+ ['Transfer는 언제 일어나는가?','ACLK rising edge에서 VALID와 READY가 모두 HIGH일 때입니다.'],
+ ['Source가 READY를 보고 VALID를 올려도 되는가?','안 됩니다. 반대로 destination이 VALID를 보고 READY를 올리는 것은 허용됩니다.'],
+ ['AWLEN = 7, AWSIZE = 2이면?','8 beat × 4 byte = 최대 32 byte입니다.'],
+ ['BVALID는 언제 올릴 수 있는가?','AW와 W handshake가 이루어지고, 마지막 write data(WLAST)가 전달된 뒤입니다.'],
+ ['Read response channel은 어디에?','별도로 없습니다. R channel의 RRESP가 beat마다 함께 전달됩니다.'],
+ ['Transaction은 언제까지 outstanding인가?','AxVALID를 올린 cycle부터 마지막 response를 Manager가 받는 cycle까지입니다.'],
+ ['0x0FF8에서 4 byte × 4 beat INCR burst는 합법인가?','아닙니다. 마지막 byte가 0x1007이라 4KB boundary를 넘으므로 2 beat씩 두 transaction으로 나눕니다.'],
+ ['WVALID가 AWVALID보다 먼저 올라오면 위반인가?','아닙니다. AW와 W 사이에는 순서 규칙이 없습니다. 단, BVALID는 AW handshake와 WLAST 이후에만 가능합니다.']
+].map(([q,a])=>`<button class="card" data-q style="padding:10px 16px"><b style="font-size:16px">Q. ${q}</b><span style="visibility:hidden">${a}</span></button>`).join('')}</div>
+<div class="note" style="margin-top:auto">다음 단계 주제: Burst / unaligned transfer 심화, ID와 ordering model, Exclusive access, AxQOS, AXI4-Lite · AXI4-Stream (별도 규격 문서).</div>`,
+el=>$$('[data-q]',el).forEach(b=>b.onclick=()=>{const s=$('span',b);s.style.visibility=s.style.visibility==='hidden'?'visible':'hidden'}));
+
+/* ───────── Navigation ───────── */
+let cur=0;const toc=$('#toc');
+slides.forEach((s,i)=>{const b=document.createElement('button');b.textContent=`${i+1}. ${s.title}`;b.onclick=()=>{show(i);toc.classList.remove('on')};toc.appendChild(b)});
+function show(i){i=Math.max(0,Math.min(slides.length-1,i));slides[cur].el.stop?.();cur=i;slides.forEach((s,j)=>s.el.classList.toggle('on',j===i));
+ $$('button',toc).forEach((b,j)=>b.classList.toggle('sel',j===i));$('#pg').textContent=`${i+1} / ${slides.length}`;
+ try{history.replaceState(null,'','#'+slides[i].id)}catch(e){}}
+$('#bPrev').onclick=()=>show(cur-1);$('#bNext').onclick=()=>show(cur+1);$('#bToc').onclick=()=>toc.classList.toggle('on');
+$('#bTheme').onclick=()=>{const r=document.documentElement,d=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=d?'light':'dark'};
+$('#bFull').onclick=()=>{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();p?.catch(()=>{})};
+addEventListener('keydown',e=>{if(/INPUT|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(['ArrowRight','PageDown'].includes(e.key)){e.preventDefault();show(cur+1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(cur-1)}else if(e.key===' '&&e.target===document.body){e.preventDefault();show(cur+1)}else if(e.key==='Escape')toc.classList.remove('on')});
+function fit(){const w=$('#wrap'),s=Math.min((w.clientWidth-16)/1280,(w.clientHeight-12)/720);stage.style.transform=`scale(${s}) translate(-50%,-50%)`}
+addEventListener('resize',fit);addEventListener('hashchange',()=>go(location.hash.slice(1)));
+fit();show(Math.max(0,slides.findIndex(s=>s.id===location.hash.slice(1))));
+</script>
+</body>
+</html>
