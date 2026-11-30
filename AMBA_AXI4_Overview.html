@@ -93,7 +93,7 @@ slide('title','','','',`
 <p class="sub" style="font-size:18px;margin-top:8px">5개의 독립 Channel, VALID/READY Handshake, 핵심 Signal을 클릭하며 살펴봅니다.</p></div>
 <div class="cards">
 <button class="card" data-go="arch"><b>1. AXI Architecture</b>5 Channel의 의미, Write/Read 구조, Interconnect</button>
-<button class="card" data-go="hs"><b>2. Channel Handshake</b>VALID/READY 원칙, Waveform 실습, Channel 간 의존성</button>
+<button class="card" data-go="hs"><b>2. Channel Handshake</b>VALID/READY 원칙, Waveform 실습</button>
 <button class="card" data-go="aw"><b>3. Write address (AW)</b>AWID, AWADDR, AWLEN, AWSIZE, AWBURST, REGION, LOCK, CACHE, PROT</button>
 <button class="card" data-go="w"><b>4. Write data (W) · Response (B)</b>WDATA, WSTRB, WLAST / BID, BRESP</button>
 <button class="card" data-go="ar"><b>5. Read address (AR)</b>ARID, ARADDR, ARLEN, ARSIZE, ARBURST, REGION, LOCK, CACHE, PROT</button>
@@ -254,33 +254,6 @@ slide('play','2. Channel Handshake','Handshake 실습: 직접 Waveform 만들기
  $('[data-w]',el).addEventListener('click',e=>{const t=e.target.closest('[data-k]');if(!t)return;const c=+t.dataset.c,k=t.dataset.k;
   if(k==='v')v[c]^=1;else if(k==='r')r[c]^=1;else{const o=['','A','B','C','D'];info[c]=o[(o.indexOf(info[c])+1)%5]}draw()});
  $$('[data-pre]',el).forEach(b=>b.onclick=()=>load(b.dataset.pre));load('ok')});
-
-/* ───────── 9. Dependencies ───────── */
-const DEP={
- w:{pos:{AWVALID:[60,60],WVALID:[60,230],AWREADY:[290,60],WREADY:[290,230],BVALID:[520,145],BREADY:[690,145]},
-  info:{AWVALID:['Manager는 <code>AWREADY</code> / <code>WREADY</code>를 <b>기다리면 안 됨</b>'],WVALID:['Manager는 <code>AWREADY</code> / <code>WREADY</code>를 <b>기다리면 안 됨</b>','모든 write data beat에 적용'],
-   AWREADY:['<code>AWVALID</code> / <code>WVALID</code>를 기다려도 됨','먼저 올려도 됨'],WREADY:['<code>AWVALID</code> / <code>WVALID</code>를 기다려도 됨','먼저 올려도 됨'],
-   BVALID:['Subordinate는 <code>AWVALID</code>, <code>AWREADY</code>, <code>WVALID</code>, <code>WREADY</code>를 <b>반드시 기다린 뒤</b> 올림','마지막 data(<code>WLAST</code>)도 반드시 기다림','<code>BREADY</code>를 기다리면 <b>안 됨</b>'],BREADY:['<code>BVALID</code>를 기다려도 됨','먼저 올려도 됨']},
-  must:{BVALID:['AWVALID','AWREADY','WVALID','WREADY']},may:{AWREADY:['AWVALID','WVALID'],WREADY:['AWVALID','WVALID'],BREADY:['BVALID']}},
- r:{pos:{ARVALID:[80,60],ARREADY:[290,230],RVALID:[500,145],RREADY:[690,145]},
-  info:{ARVALID:['Manager는 <code>ARREADY</code>를 <b>기다리면 안 됨</b>'],ARREADY:['<code>ARVALID</code>를 기다려도 됨','먼저 올려도 됨'],
-   RVALID:['Subordinate는 <code>ARVALID</code>와 <code>ARREADY</code>를 <b>반드시 기다린 뒤</b> 올림','<code>RREADY</code>를 기다리면 <b>안 됨</b>'],RREADY:['<code>RVALID</code>를 기다려도 됨','먼저 올려도 됨']},
-  must:{RVALID:['ARVALID','ARREADY']},may:{ARREADY:['ARVALID'],RREADY:['RVALID']}}};
-slide('dep','2. Channel Handshake (A3.4, A3.5)','Channel 간 Handshake 의존성','Signal을 클릭하세요. <b>실선</b> = 반드시 먼저 assert되어야 함, <b>점선</b> = 기다려도 되지만 의무는 아님.',`
-<div class="row"><button data-m="w">Write transaction</button><button data-m="r">Read transaction</button></div>
-<div class="body" style="margin-top:12px"><div style="width:800px" data-g></div><div class="panel" data-p style="flex:1"></div></div>`,
-el=>{const ms=$$('[data-m]',el);let m='w',s='BVALID';
- const draw=()=>{const D=DEP[m];pick(ms,ms.find(b=>b.dataset.m===m));
-  const edge=(a,b,dash)=>{const [x1,y1]=D.pos[a],[x2,y2]=D.pos[b],c=dash?'var(--mut)':'var(--bad)';
-   const dx=x2-x1,dy=y2-y1,k=Math.min(dx?62/Math.abs(dx):9,dy?26/Math.abs(dy):9),sx=x1+dx*k,sy=y1+dy*k,ex=x2-dx*k,ey=y2-dy*k,an=Math.atan2(ey-sy,ex-sx);
-   return `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${c}" stroke-width="3" ${dash?'stroke-dasharray="7 6"':''}/><path d="M${ex} ${ey}L${ex-14*Math.cos(an-.45)} ${ey-14*Math.sin(an-.45)}L${ex-14*Math.cos(an+.45)} ${ey-14*Math.sin(an+.45)}Z" fill="${c}"/>`};
-  const must=D.must[s]||[],may=D.may[s]||[];
-  $('[data-g]',el).innerHTML=`<svg viewBox="0 0 760 300" width="800" height="316">${must.map(a=>edge(a,s)).join('')}${may.map(a=>edge(a,s,1)).join('')}
-  ${Object.entries(D.pos).map(([n,[x,y]])=>`<g class="clk" data-n="${n}" aria-label="${n}" style="opacity:${n===s||must.includes(n)||may.includes(n)?1:.45}"><rect x="${x-58}" y="${y-22}" width="116" height="44" rx="8" fill="${n===s?'var(--acc-bg)':'var(--panel)'}" stroke="${n===s?'var(--acc)':'var(--mut)'}" stroke-width="2"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" font-weight="700">${n}</text></g>`).join('')}</svg>
-  <div class="note">${m==='w'?'Write response는 항상 마지막 write transfer 뒤에 옵니다. AW와 W 사이에는 순서 제약이 없어 W가 먼저 나타날 수 있습니다.':'Read data와 response는 항상 read request 뒤에 옵니다.'}</div>`;
-  $$('[data-n]',el).forEach(g=>clickable(g,()=>{s=g.dataset.n;draw()}));
-  $('[data-p]',el).innerHTML=`<h3>${s}</h3><ul>${D.info[s].map(x=>`<li>${x}</li>`).join('')}</ul>`};
- ms.forEach(b=>b.onclick=()=>{m=b.dataset.m;s=m==='w'?'BVALID':'RVALID';draw()});draw()});
 
 /* ───────── Signal slides ───────── */
 const enc=(h,rows)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td style="padding:4px 8px">${x}</td>`).join('')}</tr>`).join('')}</table>`;
